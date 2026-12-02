@@ -1,0 +1,77 @@
+import 'package:uuid/uuid.dart';
+
+import '../../../core/domain/currency.dart';
+import '../../../core/domain/failure.dart';
+import '../../../core/domain/money.dart';
+import '../../../core/domain/result.dart';
+import '../domain/wallet_account.dart';
+import '../domain/wallet_repository.dart';
+import 'app_database.dart';
+import 'mappers.dart';
+
+class DriftWalletRepository implements WalletRepository {
+  DriftWalletRepository(this._db);
+
+  final AppDatabase _db;
+  static const _uuid = Uuid();
+
+  @override
+  Future<Result<WalletAccount>> createAccount({
+    required String ownerName,
+    required String currencyCode,
+  }) async {
+    try {
+      final account = WalletAccount(
+        id: _uuid.v4(),
+        ownerName: ownerName,
+        currency: _parseCurrency(currencyCode),
+        createdAt: DateTime.now().toUtc(),
+      );
+      await _db
+          .into(_db.walletAccounts)
+          .insert(
+            WalletAccountsCompanion.insert(
+              id: account.id,
+              ownerName: account.ownerName,
+              currencyCode: account.currency.code,
+              createdAt: account.createdAt,
+            ),
+          );
+      return Result.ok(account);
+    } on ArgumentError catch (error) {
+      return Result.err(ValidationFailure(error.message.toString()));
+    } on Exception catch (error) {
+      return Result.err(StorageFailure(error.toString()));
+    }
+  }
+
+  @override
+  Stream<WalletAccount?> watchPrimaryAccount() {
+    final query = _db.select(_db.walletAccounts)..limit(1);
+    return query.watchSingleOrNull().map((row) => row?.toDomain());
+  }
+
+  @override
+  Stream<Money> watchBalance(String accountId) {
+    final accountQuery = _db.select(_db.walletAccounts)
+      ..where((account) => account.id.equals(accountId));
+    final entriesQuery = _db.select(_db.ledgerEntries)
+      ..where((entry) => entry.accountId.equals(accountId));
+    return entriesQuery.watch().asyncMap((rows) async {
+      final account = await accountQuery.getSingleOrNull();
+      final currency = account != null
+          ? Currency.fromCode(account.currencyCode)
+          : (rows.isEmpty
+                ? Currency.egp
+                : Currency.fromCode(rows.first.currencyCode));
+      var total = 0;
+      for (final row in rows) {
+        total += row.kind == 'transferOut' ? -row.amountMinor : row.amountMinor;
+      }
+      return Money(total, currency);
+    });
+  }
+
+  static Currency _parseCurrency(String currencyCode) =>
+      Currency.fromCode(currencyCode);
+}

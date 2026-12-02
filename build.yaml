@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Store DateTimes as ISO-8601 text, not unix seconds, so rapid
+          # writes within the same second keep their true order in the
+          # ledger. Lexicographic order on UTC ISO strings is chronological.
+          store_date_time_values_as_text: true

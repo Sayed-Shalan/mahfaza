@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'src/features/auth/presentation/auth_gate.dart';
+
 void main() {
   runApp(const ProviderScope(child: MahfazaApp()));
 }
 
-/// Entry point for Mahfaza, an offline-first digital wallet demo.
-///
-/// The app shell is intentionally minimal for now; routing, authentication
-/// and localization land in later milestones. See docs/adr for the plan.
 class MahfazaApp extends StatelessWidget {
   const MahfazaApp({super.key});
 
@@ -20,7 +18,7 @@ class MahfazaApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B6E4F)),
         useMaterial3: true,
       ),
-      home: const Scaffold(body: Center(child: Text('Mahfaza'))),
+      home: const AuthGate(),
     );
   }
 }

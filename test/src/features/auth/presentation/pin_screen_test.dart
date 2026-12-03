@@ -6,7 +6,10 @@ import 'package:mahfaza/src/core/domain/result.dart';
 import 'package:mahfaza/src/features/auth/data/providers.dart';
 import 'package:mahfaza/src/features/auth/data/secure_auth_repository.dart';
 import 'package:mahfaza/src/features/auth/domain/auth_repository.dart';
+import 'package:mahfaza/src/core/domain/currency.dart';
+import 'package:mahfaza/src/core/domain/money.dart';
 import 'package:mahfaza/src/features/auth/presentation/auth_gate.dart';
+import 'package:mahfaza/src/features/wallet/presentation/wallet_providers.dart';
 
 class FakeBiometricGateway implements BiometricGateway {
   @override
@@ -24,7 +27,16 @@ Widget buildSubject({required bool withPin}) {
     repository.setUpPin('123456');
   }
   return ProviderScope(
-    overrides: [authRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      authRepositoryProvider.overrideWithValue(repository),
+      // Unlocking lands on the wallet home; fake its streams so the auth
+      // tests do not need a database.
+      primaryAccountProvider.overrideWith((ref) => Stream.value(null)),
+      balanceProvider.overrideWith(
+        (ref) => Stream.value(Money.zero(Currency.egp)),
+      ),
+      ledgerEntriesProvider.overrideWith((ref) => Stream.value(const [])),
+    ],
     child: const MaterialApp(home: AuthGate()),
   );
 }
@@ -53,10 +65,16 @@ void main() {
     await enterPin(tester, '246810');
 
     expect(
-      find.text('Mahfaza'),
+      find.text('Set up your wallet'),
       findsOneWidget,
-      reason: 'unlocked placeholder after setup',
+      reason: 'unlocking after setup lands on the wallet home',
     );
+
+    // Unmount and flush drift's stream-update timer (a Timer.run the
+    // widget-test binding would otherwise fail on as still pending).
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('mismatched confirmation restarts setup with an error', (
@@ -83,7 +101,13 @@ void main() {
     expect(find.text('Wrong PIN'), findsOneWidget);
 
     await enterPin(tester, '123456');
-    expect(find.text('Mahfaza'), findsOneWidget);
+    expect(find.text('Set up your wallet'), findsOneWidget);
+
+    // Unmount and flush drift's stream-update timer (a Timer.run the
+    // widget-test binding would otherwise fail on as still pending).
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('delete removes the last digit', (tester) async {

@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mahfaza/src/features/wallet/data/app_database.dart';
+import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
+import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
+import 'package:mahfaza/src/features/wallet/data/providers.dart';
+import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
+import 'package:mahfaza/src/features/wallet/presentation/home_screen.dart';
+
+import '../../../../sqlite_test_setup.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    overrideSqliteForHostTests();
+  });
+
+  /// Drift notifies stream listeners through real event-loop timers, which
+  /// the widget-test fake-async zone would leave pending forever, so each
+  /// test runs inside `runAsync` with short real delays instead of
+  /// pumpAndSettle.
+  /// Short real delays let drift's event-loop timers fire; the fake-time
+  /// pump durations drive animations (sheet transitions stay frozen at 0.0
+  /// without them).
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets('without an account, shows setup and creates the wallet', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Set up your wallet'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Owner name'),
+        'Sayed',
+      );
+      await tester.tap(find.text('Create wallet'));
+      await settle(tester);
+
+      expect(find.text('Total balance'), findsOneWidget);
+      expect(find.text('EGP 0.00'), findsOneWidget);
+      expect(
+        find.text('No transactions yet. Top up to get started.'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
+  testWidgets('shows the balance and recent entries with sync state', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final accountId = account.valueOrNull!.id;
+      await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.topUp,
+        amountMinor: 100000,
+        note: 'Initial cash',
+      );
+      await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.transferOut,
+        amountMinor: 15050,
+        counterparty: 'Mona',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      // 1000.00 in, 150.50 out.
+      expect(find.text('EGP 849.50'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Top up'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Sent'), findsOneWidget);
+      expect(find.text('+EGP 1,000.00'), findsOneWidget);
+      expect(find.text('-EGP 150.50'), findsOneWidget);
+      // Both entries are pending until the sync engine acknowledges them.
+      expect(find.text('Pending'), findsNWidgets(2));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
+  testWidgets('top up records an entry and updates the balance', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      await wallets.createAccount(ownerName: 'Sayed', currencyCode: 'EGP');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('EGP 0.00'), findsOneWidget);
+
+      await tester.tap(find.text('Top up'));
+      await settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Amount'), '25.50');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Note (optional)'),
+        'Pocket money',
+      );
+      await tester.tap(find.text('Confirm top up'));
+      await settle(tester);
+
+      expect(find.text('EGP 25.50'), findsOneWidget);
+      expect(find.text('+EGP 25.50'), findsOneWidget);
+      expect(find.textContaining('Pocket money'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
+  testWidgets('rejects an invalid top-up amount', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      await wallets.createAccount(ownerName: 'Sayed', currencyCode: 'EGP');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      await tester.tap(find.text('Top up'));
+      await settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Amount'), 'abc');
+      await tester.tap(find.text('Confirm top up'));
+      await settle(tester);
+
+      expect(find.text('Enter a valid amount'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+}

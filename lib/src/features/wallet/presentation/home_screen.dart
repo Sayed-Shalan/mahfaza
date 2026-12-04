@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/money.dart';
 import '../domain/ledger_entry.dart';
 import 'account_setup_screen.dart';
+import 'send_screen.dart';
 import 'ledger_entry_tile.dart';
 import 'money_format.dart';
 import 'top_up_sheet.dart';
@@ -58,9 +59,11 @@ class _WalletHome extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.tonalIcon(
-                  // The transfer flow is the next milestone; the action is
-                  // visible but honest about not being wired yet.
-                  onPressed: null,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const SendScreen(),
+                    ),
+                  ),
                   icon: const Icon(Icons.send),
                   label: const Text('Send'),
                 ),

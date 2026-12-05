@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/money.dart';
+import '../../sync/data/providers.dart';
 import '../domain/ledger_entry.dart';
 import 'account_setup_screen.dart';
 import 'send_screen.dart';
@@ -41,7 +42,10 @@ class _WalletHome extends ConsumerWidget {
     final balance = ref.watch(balanceProvider).valueOrNull;
     final entries = ref.watch(ledgerEntriesProvider).valueOrNull ?? const [];
     return Scaffold(
-      appBar: AppBar(title: const Text('Mahfaza')),
+      appBar: AppBar(
+        title: const Text('Mahfaza'),
+        actions: const [_SyncAction()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -121,6 +125,36 @@ class _BalanceCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Manual sync trigger. The engine drains the outbox FIFO; the activity
+/// list's pending chips flip as entries are acknowledged, because every
+/// read on this screen is stream-driven.
+class _SyncAction extends ConsumerWidget {
+  const _SyncAction();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return IconButton(
+      icon: const Icon(Icons.sync),
+      tooltip: 'Sync now',
+      onPressed: () async {
+        final summary = await ref.read(syncEngineProvider).syncOnce();
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              summary.processed == 0
+                  ? 'Everything is synced'
+                  : 'Synced ${summary.synced}, '
+                        'retrying ${summary.retried}, '
+                        'failed ${summary.failed}',
+            ),
+          ),
+        );
+      },
     );
   }
 }

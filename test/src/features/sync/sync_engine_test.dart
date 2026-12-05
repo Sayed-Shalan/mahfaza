@@ -1,0 +1,154 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mahfaza/src/features/sync/data/drift_outbox_queue.dart';
+import 'package:mahfaza/src/features/sync/data/fake_sync_gateway.dart';
+import 'package:mahfaza/src/features/sync/domain/sync_engine.dart';
+import 'package:mahfaza/src/features/wallet/data/app_database.dart';
+import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
+import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
+import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
+
+import '../../../sqlite_test_setup.dart';
+
+void main() {
+  late AppDatabase db;
+  late DriftWalletRepository wallets;
+  late DriftLedgerRepository ledger;
+  late DriftOutboxQueue queue;
+  late String accountId;
+
+  setUp(() async {
+    overrideSqliteForHostTests();
+    db = AppDatabase.forTesting();
+    wallets = DriftWalletRepository(db);
+    ledger = DriftLedgerRepository(db);
+    queue = DriftOutboxQueue(db);
+    final account = await wallets.createAccount(
+      ownerName: 'Sayed',
+      currencyCode: 'EGP',
+    );
+    accountId = account.valueOrNull!.id;
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  SyncEngine engineWith(FakeSyncGateway gateway, {int maxAttempts = 5}) {
+    return SyncEngine(
+      queue: queue,
+      gateway: gateway,
+      ledger: ledger,
+      maxAttempts: maxAttempts,
+    );
+  }
+
+  Future<LedgerEntry> recordTransfer({int amountMinor = 1000}) async {
+    final result = await ledger.record(
+      accountId: accountId,
+      kind: LedgerKind.transferOut,
+      amountMinor: amountMinor,
+      counterparty: 'Mona',
+    );
+    return result.valueOrNull!;
+  }
+
+  test('drains the queue FIFO and marks entries synced', () async {
+    final first = await recordTransfer(amountMinor: 1000);
+    final second = await recordTransfer(amountMinor: 2000);
+    final gateway = FakeSyncGateway();
+
+    final summary = await engineWith(gateway).syncOnce();
+
+    expect(summary.processed, 2);
+    expect(summary.synced, 2);
+    expect(summary.failed, 0);
+    // FIFO: the earlier entry's key reached the backend first.
+    expect(gateway.accepted.toList(), [
+      first.idempotencyKey,
+      second.idempotencyKey,
+    ]);
+    expect(await queue.pending(), isEmpty);
+    final entries = await ledger.watchEntries(accountId).first;
+    expect(entries.every((e) => e.status == SyncStatus.synced), isTrue);
+  });
+
+  test('rejected operations stay queued with their attempts counted', () async {
+    final entry = await recordTransfer();
+    final gateway = FakeSyncGateway(rejectKeys: {entry.idempotencyKey});
+
+    final summary = await engineWith(gateway).syncOnce();
+
+    expect(summary.retried, 1);
+    expect(summary.synced, 0);
+    final pending = await queue.pending();
+    expect(pending, hasLength(1));
+    expect(pending.single.attempts, 1);
+    expect(pending.single.idempotencyKey, entry.idempotencyKey);
+    final entries = await ledger.watchEntries(accountId).first;
+    expect(entries.single.status, SyncStatus.pending);
+  });
+
+  test(
+    'a later successful pass settles a previously rejected operation',
+    () async {
+      final entry = await recordTransfer();
+      final gateway = FakeSyncGateway(rejectKeys: {entry.idempotencyKey});
+      final engine = engineWith(gateway);
+
+      await engine.syncOnce();
+      // The backend "recovers": a gateway without the rejection accepts
+      // the retry, and the accepted key makes any further replay a no-op.
+      final recovered = FakeSyncGateway()..accepted.add(entry.idempotencyKey);
+      final summary = await engineWith(recovered).syncOnce();
+
+      expect(summary.synced, 1);
+      expect(await queue.pending(), isEmpty);
+      final entries = await ledger.watchEntries(accountId).first;
+      expect(entries.single.status, SyncStatus.synced);
+    },
+  );
+
+  test(
+    'exhausting attempts marks the entry failed and drops the operation',
+    () async {
+      await recordTransfer();
+      final gateway = FakeSyncGateway(rejectAll: true);
+      final engine = engineWith(gateway, maxAttempts: 2);
+
+      final first = await engine.syncOnce();
+      expect(first.retried, 1);
+      final second = await engine.syncOnce();
+      expect(second.failed, 1);
+
+      expect(await queue.pending(), isEmpty);
+      final entries = await ledger.watchEntries(accountId).first;
+      expect(entries.single.status, SyncStatus.failed);
+    },
+  );
+
+  test(
+    'an idempotent replay after a crash mid-pass does not double-apply',
+    () async {
+      final entry = await recordTransfer();
+      final gateway = FakeSyncGateway();
+      // Simulate: the backend accepted the operation, then the app crashed
+      // before the outbox row was removed. The next pass re-submits.
+      gateway.accepted.add(entry.idempotencyKey);
+
+      final summary = await engineWith(gateway).syncOnce();
+
+      expect(summary.synced, 1);
+      expect(await queue.pending(), isEmpty);
+      final entries = await ledger.watchEntries(accountId).first;
+      expect(entries.single.status, SyncStatus.synced);
+      // The balance reflects the entry exactly once.
+      final balance = await wallets.watchBalance(accountId).first;
+      expect(balance.minorAmount, -1000);
+    },
+  );
+
+  test('an empty queue is a no-op', () async {
+    final summary = await engineWith(FakeSyncGateway()).syncOnce();
+    expect(summary.processed, 0);
+  });
+}

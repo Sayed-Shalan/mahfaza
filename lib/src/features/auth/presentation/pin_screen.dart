@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import 'auth_controller.dart';
 
 /// The PIN pad screen, used in three modes: first-time setup (enter and
@@ -23,6 +24,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final authState = ref.watch(authControllerProvider);
     final theme = Theme.of(context);
 
@@ -32,9 +34,14 @@ class _PinScreenState extends ConsumerState<PinScreen> {
     }
 
     final title = switch ((widget.isSetup, _firstPin)) {
-      (true, null) => 'Create your PIN',
-      (true, _) => 'Confirm your PIN',
-      (false, _) => 'Enter your PIN',
+      (true, null) => l10n.pinCreateTitle,
+      (true, _) => l10n.pinConfirmTitle,
+      (false, _) => l10n.pinEnterTitle,
+    };
+    final errorText = switch (authState.userError) {
+      AuthUserError.wrongPin => l10n.wrongPin,
+      AuthUserError.pinsDoNotMatch => l10n.pinsDoNotMatch,
+      null => authState.errorMessage,
     };
 
     return Scaffold(
@@ -45,7 +52,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
             Text(title, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 24),
             Semantics(
-              label: '$_pinLength digit PIN, ${_entered.length} entered',
+              label: l10n.pinEntrySemantics(_pinLength, _entered.length),
               liveRegion: true,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -63,10 +70,10 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                 ],
               ),
             ),
-            if (authState.errorMessage != null) ...[
+            if (errorText != null) ...[
               const SizedBox(height: 8),
               Text(
-                authState.errorMessage!,
+                errorText,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.error,
                 ),
@@ -126,7 +133,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
           _entered = '';
         });
         // Surface the mismatch through the shared error line.
-        controller.reportError('PINs do not match. Try again.');
+        controller.reportUserError(AuthUserError.pinsDoNotMatch);
         return;
       }
       await controller.setUpPin(_entered);
@@ -152,6 +159,7 @@ class _PinPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     const keys = [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -169,7 +177,7 @@ class _PinPad extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   child: switch (key) {
                     'bio' => _PadButton(
-                      semanticLabel: 'Unlock with biometrics',
+                      semanticLabel: l10n.unlockWithBiometrics,
                       onTap: onBiometrics,
                       child: Icon(
                         Icons.fingerprint,
@@ -177,12 +185,12 @@ class _PinPad extends StatelessWidget {
                       ),
                     ),
                     'del' => _PadButton(
-                      semanticLabel: 'Delete digit',
+                      semanticLabel: l10n.deleteDigit,
                       onTap: onDelete,
                       child: const Icon(Icons.backspace_outlined),
                     ),
                     _ => _PadButton(
-                      semanticLabel: 'Digit $key',
+                      semanticLabel: l10n.digitKey(key),
                       onTap: () => onDigit(key),
                       child: Text(
                         key,

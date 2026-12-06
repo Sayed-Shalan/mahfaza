@@ -1,0 +1,175 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Mahfaza';
+
+  @override
+  String get languageMenuLabel => 'Language';
+
+  @override
+  String get languageSystem => 'System default';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get pinCreateTitle => 'Create your PIN';
+
+  @override
+  String get pinConfirmTitle => 'Confirm your PIN';
+
+  @override
+  String get pinEnterTitle => 'Enter your PIN';
+
+  @override
+  String pinEntrySemantics(int pinLength, int entered) {
+    return '$pinLength digit PIN, $entered entered';
+  }
+
+  @override
+  String get pinsDoNotMatch => 'PINs do not match. Try again.';
+
+  @override
+  String get wrongPin => 'Wrong PIN';
+
+  @override
+  String get unlockWithBiometrics => 'Unlock with biometrics';
+
+  @override
+  String get deleteDigit => 'Delete digit';
+
+  @override
+  String digitKey(String digit) {
+    return 'Digit $digit';
+  }
+
+  @override
+  String walletLoadError(String error) {
+    return 'Could not load the wallet: $error';
+  }
+
+  @override
+  String get topUp => 'Top up';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get activity => 'Activity';
+
+  @override
+  String get noTransactionsYet => 'No transactions yet. Top up to get started.';
+
+  @override
+  String get totalBalance => 'Total balance';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get everythingSynced => 'Everything is synced';
+
+  @override
+  String syncSummary(int synced, int retried, int failed) {
+    return 'Synced $synced, retrying $retried, failed $failed';
+  }
+
+  @override
+  String get kindTopUp => 'Top up';
+
+  @override
+  String get kindSent => 'Sent';
+
+  @override
+  String get kindReceived => 'Received';
+
+  @override
+  String get kindAdjustment => 'Adjustment';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get sendMoneyTitle => 'Send money';
+
+  @override
+  String availableBalance(String balance) {
+    return 'Available: $balance';
+  }
+
+  @override
+  String get recipientLabel => 'Recipient';
+
+  @override
+  String get recipientHint => 'Who are you sending to?';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String get noteOptionalLabel => 'Note (optional)';
+
+  @override
+  String get confirmTransfer => 'Confirm transfer';
+
+  @override
+  String get errorEnterRecipient => 'Enter the recipient name';
+
+  @override
+  String get errorInvalidAmount => 'Enter a valid amount';
+
+  @override
+  String get errorAmountPositive => 'Amount must be greater than zero';
+
+  @override
+  String errorInsufficientBalance(String balance) {
+    return 'Insufficient balance: you have $balance';
+  }
+
+  @override
+  String get errorTransferFailed =>
+      'Could not record the transfer. Please try again.';
+
+  @override
+  String get confirmTopUp => 'Confirm top up';
+
+  @override
+  String get errorTopUpFailed =>
+      'Could not record the top-up. Please try again.';
+
+  @override
+  String get setupTitle => 'Set up your wallet';
+
+  @override
+  String get ownerNameLabel => 'Owner name';
+
+  @override
+  String get ownerNameHint => 'Name on the account';
+
+  @override
+  String get currencyLabel => 'Currency';
+
+  @override
+  String get createWallet => 'Create wallet';
+
+  @override
+  String get errorEnterOwnerName => 'Enter the account owner name';
+
+  @override
+  String get errorCreateWalletFailed =>
+      'Could not create the wallet. Please try again.';
+}

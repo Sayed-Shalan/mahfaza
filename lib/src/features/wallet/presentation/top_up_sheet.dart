@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../core/domain/money.dart';
 import '../data/providers.dart';
 import '../domain/ledger_entry.dart';
@@ -39,17 +40,18 @@ class _TopUpSheetState extends ConsumerState<TopUpSheet> {
   }
 
   Future<void> _confirm() async {
+    final l10n = AppLocalizations.of(context);
     final account = ref.read(primaryAccountProvider).valueOrNull;
     if (account == null) return;
     final Money amount;
     try {
       amount = Money.parse(_amountController.text, account.currency);
     } on FormatException {
-      setState(() => _error = 'Enter a valid amount');
+      setState(() => _error = l10n.errorInvalidAmount);
       return;
     }
     if (!amount.isPositive) {
-      setState(() => _error = 'Amount must be greater than zero');
+      setState(() => _error = l10n.errorAmountPositive);
       return;
     }
     setState(() {
@@ -70,13 +72,14 @@ class _TopUpSheetState extends ConsumerState<TopUpSheet> {
       // Failure messages are diagnostic, not user-facing copy.
       setState(() {
         _saving = false;
-        _error = 'Could not record the top-up. Please try again.';
+        _error = l10n.errorTopUpFailed;
       });
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -85,24 +88,24 @@ class _TopUpSheetState extends ConsumerState<TopUpSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Top up', style: Theme.of(context).textTheme.titleLarge),
+          Text(l10n.topUp, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
           TextField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Amount',
+            decoration: InputDecoration(
+              labelText: l10n.amountLabel,
               hintText: '0.00',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _noteController,
-            decoration: const InputDecoration(
-              labelText: 'Note (optional)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.noteOptionalLabel,
+              border: const OutlineInputBorder(),
             ),
           ),
           if (_error != null) ...[
@@ -121,7 +124,7 @@ class _TopUpSheetState extends ConsumerState<TopUpSheet> {
                     width: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Confirm top up'),
+                : Text(l10n.confirmTopUp),
           ),
         ],
       ),

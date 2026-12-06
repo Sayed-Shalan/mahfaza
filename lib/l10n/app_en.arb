@@ -1,0 +1,87 @@
+{
+  "@@locale": "en",
+  "appTitle": "Mahfaza",
+  "@appTitle": {"description": "Application name shown in the app bar."},
+
+  "languageMenuLabel": "Language",
+  "languageSystem": "System default",
+  "languageEnglish": "English",
+  "languageArabic": "العربية",
+
+  "pinCreateTitle": "Create your PIN",
+  "pinConfirmTitle": "Confirm your PIN",
+  "pinEnterTitle": "Enter your PIN",
+  "pinEntrySemantics": "{pinLength} digit PIN, {entered} entered",
+  "@pinEntrySemantics": {
+    "description": "Screen reader announcement for PIN entry progress.",
+    "placeholders": {
+      "pinLength": {"type": "int"},
+      "entered": {"type": "int"}
+    }
+  },
+  "pinsDoNotMatch": "PINs do not match. Try again.",
+  "wrongPin": "Wrong PIN",
+  "unlockWithBiometrics": "Unlock with biometrics",
+  "deleteDigit": "Delete digit",
+  "digitKey": "Digit {digit}",
+  "@digitKey": {
+    "description": "Screen reader label for a PIN pad digit key.",
+    "placeholders": {"digit": {"type": "String"}}
+  },
+
+  "walletLoadError": "Could not load the wallet: {error}",
+  "@walletLoadError": {
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "topUp": "Top up",
+  "send": "Send",
+  "activity": "Activity",
+  "noTransactionsYet": "No transactions yet. Top up to get started.",
+  "totalBalance": "Total balance",
+  "syncNow": "Sync now",
+  "everythingSynced": "Everything is synced",
+  "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
+  "@syncSummary": {
+    "placeholders": {
+      "synced": {"type": "int"},
+      "retried": {"type": "int"},
+      "failed": {"type": "int"}
+    }
+  },
+
+  "kindTopUp": "Top up",
+  "kindSent": "Sent",
+  "kindReceived": "Received",
+  "kindAdjustment": "Adjustment",
+  "statusPending": "Pending",
+  "statusFailed": "Failed",
+
+  "sendMoneyTitle": "Send money",
+  "availableBalance": "Available: {balance}",
+  "@availableBalance": {
+    "placeholders": {"balance": {"type": "String"}}
+  },
+  "recipientLabel": "Recipient",
+  "recipientHint": "Who are you sending to?",
+  "amountLabel": "Amount",
+  "noteOptionalLabel": "Note (optional)",
+  "confirmTransfer": "Confirm transfer",
+  "errorEnterRecipient": "Enter the recipient name",
+  "errorInvalidAmount": "Enter a valid amount",
+  "errorAmountPositive": "Amount must be greater than zero",
+  "errorInsufficientBalance": "Insufficient balance: you have {balance}",
+  "@errorInsufficientBalance": {
+    "placeholders": {"balance": {"type": "String"}}
+  },
+  "errorTransferFailed": "Could not record the transfer. Please try again.",
+  "confirmTopUp": "Confirm top up",
+  "errorTopUpFailed": "Could not record the top-up. Please try again.",
+
+  "setupTitle": "Set up your wallet",
+  "ownerNameLabel": "Owner name",
+  "ownerNameHint": "Name on the account",
+  "currencyLabel": "Currency",
+  "createWallet": "Create wallet",
+  "errorEnterOwnerName": "Enter the account owner name",
+  "errorCreateWalletFailed": "Could not create the wallet. Please try again."
+}

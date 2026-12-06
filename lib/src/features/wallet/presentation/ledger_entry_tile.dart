@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../domain/ledger_entry.dart';
 import 'money_format.dart';
 
@@ -13,16 +14,18 @@ class LedgerEntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final theme = Theme.of(context);
     final outgoing = entry.signedAmount.isNegative;
     return ListTile(
       leading: CircleAvatar(child: Icon(_iconFor(entry.kind))),
-      title: Text(_titleFor(entry.kind)),
+      title: Text(_titleFor(l10n, entry.kind)),
       subtitle: Text(
         [
           if (entry.counterparty != null) entry.counterparty!,
           if (entry.note != null) entry.note!,
-          DateFormat.yMMMd().add_Hm().format(entry.createdAt.toLocal()),
+          DateFormat.yMMMd(locale).add_Hm().format(entry.createdAt.toLocal()),
         ].join(' · '),
       ),
       trailing: Column(
@@ -30,7 +33,7 @@ class LedgerEntryTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            formatSignedAmount(entry.signedAmount),
+            formatSignedAmount(entry.signedAmount, locale: locale),
             style: theme.textTheme.titleSmall?.copyWith(
               color: outgoing
                   ? theme.colorScheme.error
@@ -38,7 +41,8 @@ class LedgerEntryTile extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (entry.status != SyncStatus.synced) _StatusChip(entry.status),
+          if (entry.status != SyncStatus.synced)
+            _StatusChip(status: entry.status),
         ],
       ),
     );
@@ -51,27 +55,28 @@ class LedgerEntryTile extends StatelessWidget {
     LedgerKind.adjustment => Icons.tune,
   };
 
-  String _titleFor(LedgerKind kind) => switch (kind) {
-    LedgerKind.topUp => 'Top up',
-    LedgerKind.transferOut => 'Sent',
-    LedgerKind.transferIn => 'Received',
-    LedgerKind.adjustment => 'Adjustment',
+  String _titleFor(AppLocalizations l10n, LedgerKind kind) => switch (kind) {
+    LedgerKind.topUp => l10n.kindTopUp,
+    LedgerKind.transferOut => l10n.kindSent,
+    LedgerKind.transferIn => l10n.kindReceived,
+    LedgerKind.adjustment => l10n.kindAdjustment,
   };
 }
 
 /// Honest sync state: an offline-first wallet must never pretend a pending
 /// write already happened remotely.
 class _StatusChip extends StatelessWidget {
-  const _StatusChip(this.status);
+  const _StatusChip({required this.status});
 
   final SyncStatus status;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final (label, color) = switch (status) {
-      SyncStatus.pending => ('Pending', theme.colorScheme.tertiary),
-      SyncStatus.failed => ('Failed', theme.colorScheme.error),
+      SyncStatus.pending => (l10n.statusPending, theme.colorScheme.tertiary),
+      SyncStatus.failed => (l10n.statusFailed, theme.colorScheme.error),
       SyncStatus.synced => ('', theme.colorScheme.primary),
     };
     return Text(

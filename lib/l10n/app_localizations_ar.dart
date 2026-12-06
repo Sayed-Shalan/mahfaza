@@ -1,0 +1,172 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'محفظة';
+
+  @override
+  String get languageMenuLabel => 'اللغة';
+
+  @override
+  String get languageSystem => 'لغة النظام';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get pinCreateTitle => 'أنشئ رقمك السري';
+
+  @override
+  String get pinConfirmTitle => 'أكّد رقمك السري';
+
+  @override
+  String get pinEnterTitle => 'أدخل رقمك السري';
+
+  @override
+  String pinEntrySemantics(int pinLength, int entered) {
+    return 'رقم سري من $pinLength أرقام، تم إدخال $entered';
+  }
+
+  @override
+  String get pinsDoNotMatch => 'الرقمان غير متطابقين. حاول مرة أخرى.';
+
+  @override
+  String get wrongPin => 'رقم سري غير صحيح';
+
+  @override
+  String get unlockWithBiometrics => 'افتح بالبصمة';
+
+  @override
+  String get deleteDigit => 'احذف رقمًا';
+
+  @override
+  String digitKey(String digit) {
+    return 'الرقم $digit';
+  }
+
+  @override
+  String walletLoadError(String error) {
+    return 'تعذّر تحميل المحفظة: $error';
+  }
+
+  @override
+  String get topUp => 'اشحن رصيدك';
+
+  @override
+  String get send => 'أرسل';
+
+  @override
+  String get activity => 'الحركات';
+
+  @override
+  String get noTransactionsYet => 'لا توجد معاملات بعد. اشحن رصيدك للبدء.';
+
+  @override
+  String get totalBalance => 'الرصيد الإجمالي';
+
+  @override
+  String get syncNow => 'زامن الآن';
+
+  @override
+  String get everythingSynced => 'كل شيء متزامن';
+
+  @override
+  String syncSummary(int synced, int retried, int failed) {
+    return 'تمت مزامنة $synced، إعادة محاولة $retried، فشل $failed';
+  }
+
+  @override
+  String get kindTopUp => 'شحن رصيد';
+
+  @override
+  String get kindSent => 'مُرسل';
+
+  @override
+  String get kindReceived => 'مستلم';
+
+  @override
+  String get kindAdjustment => 'تسوية';
+
+  @override
+  String get statusPending => 'قيد الانتظار';
+
+  @override
+  String get statusFailed => 'فشل';
+
+  @override
+  String get sendMoneyTitle => 'أرسل أموالًا';
+
+  @override
+  String availableBalance(String balance) {
+    return 'المتاح: $balance';
+  }
+
+  @override
+  String get recipientLabel => 'المستلم';
+
+  @override
+  String get recipientHint => 'لمن ترسل؟';
+
+  @override
+  String get amountLabel => 'المبلغ';
+
+  @override
+  String get noteOptionalLabel => 'ملاحظة (اختياري)';
+
+  @override
+  String get confirmTransfer => 'تأكيد التحويل';
+
+  @override
+  String get errorEnterRecipient => 'أدخل اسم المستلم';
+
+  @override
+  String get errorInvalidAmount => 'أدخل مبلغًا صالحًا';
+
+  @override
+  String get errorAmountPositive => 'يجب أن يكون المبلغ أكبر من صفر';
+
+  @override
+  String errorInsufficientBalance(String balance) {
+    return 'رصيد غير كافٍ: لديك $balance';
+  }
+
+  @override
+  String get errorTransferFailed => 'تعذّر تسجيل التحويل. حاول مرة أخرى.';
+
+  @override
+  String get confirmTopUp => 'تأكيد الشحن';
+
+  @override
+  String get errorTopUpFailed => 'تعذّر تسجيل الشحن. حاول مرة أخرى.';
+
+  @override
+  String get setupTitle => 'أعدّ محفظتك';
+
+  @override
+  String get ownerNameLabel => 'اسم المالك';
+
+  @override
+  String get ownerNameHint => 'الاسم على الحساب';
+
+  @override
+  String get currencyLabel => 'العملة';
+
+  @override
+  String get createWallet => 'أنشئ المحفظة';
+
+  @override
+  String get errorEnterOwnerName => 'أدخل اسم مالك الحساب';
+
+  @override
+  String get errorCreateWalletFailed => 'تعذّر إنشاء المحفظة. حاول مرة أخرى.';
+}

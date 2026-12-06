@@ -11,6 +11,8 @@ import 'package:mahfaza/src/core/domain/money.dart';
 import 'package:mahfaza/src/features/auth/presentation/auth_gate.dart';
 import 'package:mahfaza/src/features/wallet/presentation/wallet_providers.dart';
 
+import '../../../../l10n_test_app.dart';
+
 class FakeBiometricGateway implements BiometricGateway {
   @override
   Future<bool> isAvailable() async => false;
@@ -37,7 +39,7 @@ Widget buildSubject({required bool withPin}) {
       ),
       ledgerEntriesProvider.overrideWith((ref) => Stream.value(const [])),
     ],
-    child: const MaterialApp(home: AuthGate()),
+    child: localizedTestApp(const AuthGate()),
   );
 }
 

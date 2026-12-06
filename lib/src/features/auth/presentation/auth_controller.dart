@@ -6,22 +6,36 @@ import '../domain/auth_repository.dart';
 /// Where the app stands on device access.
 enum AuthStatus { unknown, needsSetup, locked, unlocked }
 
+/// User-facing auth failures, typed so the presentation layer localizes
+/// them. Repository failures still travel as diagnostic [AuthState.errorMessage].
+enum AuthUserError { wrongPin, pinsDoNotMatch }
+
 class AuthState {
-  const AuthState({required this.status, this.errorMessage, this.busy = false});
+  const AuthState({
+    required this.status,
+    this.userError,
+    this.errorMessage,
+    this.busy = false,
+  });
 
   final AuthStatus status;
 
-  /// Diagnostic text for the last failed attempt, shown under the PIN pad.
+  /// Typed user-facing error, localized by the widget that renders it.
+  final AuthUserError? userError;
+
+  /// Diagnostic text for the last repository failure, shown under the PIN pad.
   final String? errorMessage;
   final bool busy;
 
   AuthState copyWith({
     AuthStatus? status,
+    AuthUserError? Function()? userError,
     String? Function()? errorMessage,
     bool? busy,
   }) {
     return AuthState(
       status: status ?? this.status,
+      userError: userError != null ? userError() : this.userError,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       busy: busy ?? this.busy,
     );
@@ -45,7 +59,11 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> setUpPin(String pin) async {
-    state = state.copyWith(busy: true, errorMessage: () => null);
+    state = state.copyWith(
+      busy: true,
+      userError: () => null,
+      errorMessage: () => null,
+    );
     final result = await _repository.setUpPin(pin);
     state = result.fold(
       (_) => const AuthState(status: AuthStatus.unlocked),
@@ -56,7 +74,11 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> verifyPin(String pin) async {
-    state = state.copyWith(busy: true, errorMessage: () => null);
+    state = state.copyWith(
+      busy: true,
+      userError: () => null,
+      errorMessage: () => null,
+    );
     final result = await _repository.verifyPin(pin);
     return result.fold(
       (matches) {
@@ -64,7 +86,10 @@ class AuthController extends Notifier<AuthState> {
           state = const AuthState(status: AuthStatus.unlocked);
           return true;
         }
-        state = state.copyWith(busy: false, errorMessage: () => 'Wrong PIN');
+        state = state.copyWith(
+          busy: false,
+          userError: () => AuthUserError.wrongPin,
+        );
         return false;
       },
       (failure) {
@@ -93,10 +118,10 @@ class AuthController extends Notifier<AuthState> {
 
   Future<bool> biometricsAvailable() => _repository.biometricsAvailable();
 
-  /// Surfaces a UI-level error (like a PIN mismatch during setup) through
-  /// the same channel as repository failures.
-  void reportError(String message) {
-    state = state.copyWith(errorMessage: () => message);
+  /// Surfaces a UI-level failure (like a PIN mismatch during setup) through
+  /// the same channel as repository failures, typed for localization.
+  void reportUserError(AuthUserError error) {
+    state = state.copyWith(userError: () => error);
   }
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../core/domain/money.dart';
 import '../data/providers.dart';
 import '../domain/ledger_entry.dart';
@@ -36,28 +37,32 @@ class _SendScreenState extends ConsumerState<SendScreen> {
   }
 
   Future<void> _send() async {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final account = ref.read(primaryAccountProvider).valueOrNull;
     final balance = ref.read(balanceProvider).valueOrNull;
     if (account == null || balance == null) return;
     final recipient = _recipientController.text.trim();
     if (recipient.isEmpty) {
-      setState(() => _error = 'Enter the recipient name');
+      setState(() => _error = l10n.errorEnterRecipient);
       return;
     }
     final Money amount;
     try {
       amount = Money.parse(_amountController.text, account.currency);
     } on FormatException {
-      setState(() => _error = 'Enter a valid amount');
+      setState(() => _error = l10n.errorInvalidAmount);
       return;
     }
     if (!amount.isPositive) {
-      setState(() => _error = 'Amount must be greater than zero');
+      setState(() => _error = l10n.errorAmountPositive);
       return;
     }
     if (amount > balance) {
       setState(
-        () => _error = 'Insufficient balance: you have ${formatMoney(balance)}',
+        () => _error = l10n.errorInsufficientBalance(
+          formatMoney(balance, locale: locale),
+        ),
       );
       return;
     }
@@ -80,16 +85,17 @@ class _SendScreenState extends ConsumerState<SendScreen> {
       // Failure messages are diagnostic, not user-facing copy.
       setState(() {
         _saving = false;
-        _error = 'Could not record the transfer. Please try again.';
+        _error = l10n.errorTransferFailed;
       });
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final balance = ref.watch(balanceProvider).valueOrNull;
     return Scaffold(
-      appBar: AppBar(title: const Text('Send money')),
+      appBar: AppBar(title: Text(l10n.sendMoneyTitle)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -97,35 +103,40 @@ class _SendScreenState extends ConsumerState<SendScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Text(
-                'Available: ${formatMoney(balance)}',
+                l10n.availableBalance(
+                  formatMoney(
+                    balance,
+                    locale: Localizations.localeOf(context).toLanguageTag(),
+                  ),
+                ),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
           TextField(
             controller: _recipientController,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Recipient',
-              hintText: 'Who are you sending to?',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.recipientLabel,
+              hintText: l10n.recipientHint,
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Amount',
+            decoration: InputDecoration(
+              labelText: l10n.amountLabel,
               hintText: '0.00',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _noteController,
-            decoration: const InputDecoration(
-              labelText: 'Note (optional)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.noteOptionalLabel,
+              border: const OutlineInputBorder(),
             ),
           ),
           if (_error != null) ...[
@@ -144,7 +155,7 @@ class _SendScreenState extends ConsumerState<SendScreen> {
                     width: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Confirm transfer'),
+                : Text(l10n.confirmTransfer),
           ),
         ],
       ),

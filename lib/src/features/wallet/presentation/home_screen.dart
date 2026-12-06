@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../core/domain/money.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../sync/data/providers.dart';
 import '../domain/ledger_entry.dart';
 import 'account_setup_screen.dart';
@@ -21,13 +23,13 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final account = ref.watch(primaryAccountProvider);
     return account.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (error, _) => Scaffold(
-        body: Center(child: Text('Could not load the wallet: $error')),
-      ),
+      error: (error, _) =>
+          Scaffold(body: Center(child: Text(l10n.walletLoadError('$error')))),
       data: (value) =>
           value == null ? const AccountSetupScreen() : const _WalletHome(),
     );
@@ -39,12 +41,13 @@ class _WalletHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final balance = ref.watch(balanceProvider).valueOrNull;
     final entries = ref.watch(ledgerEntriesProvider).valueOrNull ?? const [];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mahfaza'),
-        actions: const [_SyncAction()],
+        title: Text(l10n.appTitle),
+        actions: const [_LanguageMenu(), _SyncAction()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -57,7 +60,7 @@ class _WalletHome extends ConsumerWidget {
                 child: FilledButton.icon(
                   onPressed: () => showTopUpSheet(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Top up'),
+                  label: Text(l10n.topUp),
                 ),
               ),
               const SizedBox(width: 12),
@@ -69,20 +72,18 @@ class _WalletHome extends ConsumerWidget {
                     ),
                   ),
                   icon: const Icon(Icons.send),
-                  label: const Text('Send'),
+                  label: Text(l10n.send),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          Text('Activity', style: Theme.of(context).textTheme.titleMedium),
+          Text(l10n.activity, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           if (entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(
-                child: Text('No transactions yet. Top up to get started.'),
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: Text(l10n.noTransactionsYet)),
             )
           else
             for (final LedgerEntry entry in entries)
@@ -100,6 +101,7 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Card(
       color: theme.colorScheme.primaryContainer,
@@ -109,14 +111,19 @@ class _BalanceCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Total balance',
+              l10n.totalBalance,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              _balance == null ? '...' : formatMoney(_balance),
+              _balance == null
+                  ? '...'
+                  : formatMoney(
+                      _balance,
+                      locale: Localizations.localeOf(context).toLanguageTag(),
+                    ),
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: theme.colorScheme.onPrimaryContainer,
                 fontWeight: FontWeight.w700,
@@ -129,6 +136,48 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
+/// In-app language switch. Arabic renders the whole shell right-to-left,
+/// including the PIN pad and ledger tiles, because directionality comes
+/// from the locale, not from per-widget overrides.
+class _LanguageMenu extends ConsumerWidget {
+  const _LanguageMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    // A null-valued PopupMenuItem never fires onSelected (popups treat null
+    // as "dismissed"), so the system-default option goes through a sentinel.
+    return PopupMenuButton<_LanguageChoice>(
+      icon: const Icon(Icons.language),
+      tooltip: l10n.languageMenuLabel,
+      onSelected: (choice) {
+        final locale = switch (choice) {
+          _LanguageChoice.system => null,
+          _LanguageChoice.english => const Locale('en'),
+          _LanguageChoice.arabic => const Locale('ar'),
+        };
+        ref.read(localeControllerProvider.notifier).setLocale(locale);
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<_LanguageChoice>(
+          value: _LanguageChoice.system,
+          child: Text(l10n.languageSystem),
+        ),
+        PopupMenuItem<_LanguageChoice>(
+          value: _LanguageChoice.english,
+          child: Text(l10n.languageEnglish),
+        ),
+        PopupMenuItem<_LanguageChoice>(
+          value: _LanguageChoice.arabic,
+          child: Text(l10n.languageArabic),
+        ),
+      ],
+    );
+  }
+}
+
+enum _LanguageChoice { system, english, arabic }
+
 /// Manual sync trigger. The engine drains the outbox FIFO; the activity
 /// list's pending chips flip as entries are acknowledged, because every
 /// read on this screen is stream-driven.
@@ -137,9 +186,10 @@ class _SyncAction extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return IconButton(
       icon: const Icon(Icons.sync),
-      tooltip: 'Sync now',
+      tooltip: l10n.syncNow,
       onPressed: () async {
         final summary = await ref.read(syncEngineProvider).syncOnce();
         if (!context.mounted) return;
@@ -147,10 +197,12 @@ class _SyncAction extends ConsumerWidget {
           SnackBar(
             content: Text(
               summary.processed == 0
-                  ? 'Everything is synced'
-                  : 'Synced ${summary.synced}, '
-                        'retrying ${summary.retried}, '
-                        'failed ${summary.failed}',
+                  ? l10n.everythingSynced
+                  : l10n.syncSummary(
+                      summary.synced,
+                      summary.retried,
+                      summary.failed,
+                    ),
             ),
           ),
         );

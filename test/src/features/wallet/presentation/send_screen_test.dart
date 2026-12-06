@@ -8,6 +8,8 @@ import 'package:mahfaza/src/features/wallet/data/providers.dart';
 import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
 import 'package:mahfaza/src/features/wallet/presentation/home_screen.dart';
 
+import '../../../../l10n_test_app.dart';
+
 import '../../../../sqlite_test_setup.dart';
 
 void main() {
@@ -45,7 +47,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(db)],
-        child: const MaterialApp(home: HomeScreen()),
+        child: localizedTestApp(const HomeScreen()),
       ),
     );
     await settle(tester);

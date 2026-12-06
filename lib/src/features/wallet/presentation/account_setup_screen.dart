@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../core/domain/currency.dart';
 import '../data/providers.dart';
 
@@ -27,9 +28,10 @@ class _AccountSetupScreenState extends ConsumerState<AccountSetupScreen> {
   }
 
   Future<void> _create() async {
+    final l10n = AppLocalizations.of(context);
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Enter the account owner name');
+      setState(() => _error = l10n.errorEnterOwnerName);
       return;
     }
     setState(() {
@@ -48,7 +50,7 @@ class _AccountSetupScreenState extends ConsumerState<AccountSetupScreen> {
           // Failure messages are diagnostic, not user-facing copy.
           setState(() {
             _saving = false;
-            _error = 'Could not create the wallet. Please try again.';
+            _error = l10n.errorCreateWalletFailed;
           });
         }
       },
@@ -57,8 +59,9 @@ class _AccountSetupScreenState extends ConsumerState<AccountSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Set up your wallet')),
+      appBar: AppBar(title: Text(l10n.setupTitle)),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -67,18 +70,18 @@ class _AccountSetupScreenState extends ConsumerState<AccountSetupScreen> {
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Owner name',
-                hintText: 'Name on the account',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.ownerNameLabel,
+                hintText: l10n.ownerNameHint,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<Currency>(
               initialValue: _currency,
-              decoration: const InputDecoration(
-                labelText: 'Currency',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.currencyLabel,
+                border: const OutlineInputBorder(),
               ),
               items: [
                 for (final currency in Currency.supported)
@@ -104,7 +107,7 @@ class _AccountSetupScreenState extends ConsumerState<AccountSetupScreen> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Create wallet'),
+                  : Text(l10n.createWallet),
             ),
           ],
         ),

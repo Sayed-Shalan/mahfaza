@@ -10,7 +10,14 @@ import 'package:intl/intl.dart';
 String formatLedgerDate(DateTime value, String locale) {
   final language = locale.split('-').first;
   final format = DateFormat.yMMMd(language).add_Hm();
-  return toWesternDigits(format.format(value.toLocal()));
+  final formatted = toWesternDigits(format.format(value.toLocal()));
+  if (language != 'ar') return formatted;
+  // Western digits are weak-directional runs: inside right-to-left text the
+  // bidi algorithm parks the day at the far left ("8 2026 ديسمبر"), which
+  // reads in the wrong order. Wrapping the whole date in right-to-left marks
+  // pins the runs so the day stays rightmost and the time leftmost, the way
+  // Arabic dates are read.
+  return '\u200F$formatted\u200F';
 }
 
 /// Rewrites Arabic-Indic digits (U+0660-U+0669) as ASCII digits, leaving

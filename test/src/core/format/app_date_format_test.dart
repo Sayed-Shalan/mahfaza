@@ -13,6 +13,10 @@ void main() {
   test('Arabic dates keep Arabic month names and Western digits', () {
     final formatted = formatLedgerDate(DateTime(2026, 12, 8, 9, 5), 'ar');
     expect(formatted, contains('ديسمبر'));
+    // Right-to-left marks pin the run order; without them the day lands at
+    // the far left of the rendered line.
+    expect(formatted.startsWith('\u200F'), isTrue);
+    expect(formatted.endsWith('\u200F'), isTrue);
     expect(formatted, contains('2026'));
     expect(formatted, contains('09:05'));
     for (var unit = 0x0660; unit <= 0x0669; unit++) {
@@ -20,10 +24,11 @@ void main() {
     }
   });
 
-  test('English dates are unchanged', () {
+  test('English dates carry no right-to-left marks', () {
     final formatted = formatLedgerDate(DateTime(2026, 12, 8, 9, 5), 'en');
     expect(formatted, contains('Dec'));
     expect(formatted, contains('2026'));
+    expect(formatted.contains('\u200F'), isFalse);
   });
 
   test('toWesternDigits maps only Arabic-Indic digits', () {

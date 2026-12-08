@@ -18,15 +18,26 @@ class LedgerEntryTile extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final theme = Theme.of(context);
     final outgoing = entry.signedAmount.isNegative;
+    final meta = [
+      if (entry.counterparty != null) entry.counterparty!,
+      if (entry.note != null) entry.note!,
+    ].join(' · ');
     return ListTile(
       leading: CircleAvatar(child: Icon(_iconFor(entry.kind))),
       title: Text(_titleFor(l10n, entry.kind)),
-      subtitle: Text(
-        [
-          if (entry.counterparty != null) entry.counterparty!,
-          if (entry.note != null) entry.note!,
-          formatLedgerDate(entry.createdAt, locale),
-        ].join(' · '),
+      // The date and time get their own line. Joined into one paragraph they
+      // wrap inside the date, which strands the year under the month and
+      // reads as a broken date in Arabic.
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (meta.isNotEmpty) Text(meta),
+          Text(
+            formatLedgerDate(entry.createdAt, locale),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,

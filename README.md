@@ -12,6 +12,29 @@ real money, and exists to demonstrate how I structure a production Flutter
 codebase: offline-first data, encrypted local storage, typed failures, and
 money arithmetic that never touches a double.
 
+## Screenshots
+
+Rendered from the app itself at 1080x2160, in both languages.
+
+| Home (English) | Home (Arabic, RTL) |
+| --- | --- |
+| ![Wallet home in English](docs/screenshots/home_en.png) | ![Wallet home in Arabic](docs/screenshots/home_ar.png) |
+
+| Send money | PIN setup |
+| --- | --- |
+| ![Send money](docs/screenshots/send_en.png) | ![PIN setup](docs/screenshots/pin_setup_en.png) |
+
+Regenerate after a UI change:
+
+```sh
+flutter test tool/screenshots_test.dart --update-goldens
+```
+
+The harness sits outside `test/`, so CI never compares pixels: it produces
+documentation, it does not assert anything. It loads Roboto, MaterialIcons and
+Noto Kufi Arabic by hand, because the test binding otherwise draws every glyph
+as a placeholder box.
+
 ## What it demonstrates
 
 - **Offline-first sync.** Every write commits locally first and lands in an
@@ -80,7 +103,10 @@ test/
   src/features/...           # unit and widget tests next to the code they cover
 docs/
   adr/                       # architecture decision records
+  screenshots/               # images used by this README
   threat-model.md
+tool/
+  screenshots_test.dart      # renders docs/screenshots (not part of CI)
 ```
 
 ## Getting started
@@ -104,6 +130,7 @@ push; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 - [ADR 0006: localization and RTL from the locale](docs/adr/0006-localization-and-rtl.md)
 - [Threat model](docs/threat-model.md)
 - [Contributing](CONTRIBUTING.md)
+- Screenshot harness: `tool/screenshots_test.dart` (see above)
 
 ## Testing
 

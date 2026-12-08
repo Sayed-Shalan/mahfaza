@@ -67,13 +67,19 @@ trade-offs are recorded as ADRs in [docs/adr](docs/adr).
 
 ```
 lib/
-  main.dart
+  main.dart                  # ProviderScope, MaterialApp, locale wiring
+  l10n/                      # ARB sources + generated AppLocalizations
   src/
-    core/          # Money, Currency, Result, Failure, shared utilities
-    features/      # auth, home, transfer, transactions, settings
-    sync/          # outbox, sync engine, conflict resolution
+    core/                    # Money, Currency, Result, Failure, locale
+    features/
+      auth/                  # PIN + biometric gate, lockout policy
+      wallet/                # accounts, ledger, drift database, UI
+      sync/                  # outbox queue, sync engine, gateway
+test/
+  app_flow_test.dart         # end-to-end: PIN -> wallet -> top up -> send -> sync
+  src/features/...           # unit and widget tests next to the code they cover
 docs/
-  adr/             # architecture decision records
+  adr/                       # architecture decision records
   threat-model.md
 ```
 
@@ -92,12 +98,42 @@ push; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 - [ADR 0001: offline-first, local-first architecture](docs/adr/0001-offline-first-architecture.md)
 - [ADR 0002: money as integer minor units](docs/adr/0002-money-representation.md)
-- More ADRs land as the sync engine, error model and security design ship.
+- [ADR 0003: idempotent outbox with client-generated keys](docs/adr/0003-idempotent-outbox.md)
+- [ADR 0004: FIFO drain with bounded retries and a poison cutoff](docs/adr/0004-bounded-sync-retries.md)
+- [ADR 0005: device unlock with a salted PIN verifier, biometrics and lockout](docs/adr/0005-device-unlock.md)
+- [ADR 0006: localization and RTL from the locale](docs/adr/0006-localization-and-rtl.md)
+- [Threat model](docs/threat-model.md)
+- [Contributing](CONTRIBUTING.md)
+
+## Testing
+
+```sh
+flutter analyze
+flutter test
+```
+
+Three layers, each with a job:
+
+- **Unit tests** for money arithmetic, the PIN hasher, the outbox and the
+  sync engine's retry policy, driven through fake gateways so every failure
+  path (rejection, poison, replay after a crash) is reproducible.
+- **Widget tests** for the wallet screens: creation, top up, send, validation
+  errors, pending and failed sync chips.
+- **An app-level flow test** that boots the real `MahfazaApp` and walks PIN
+  setup, wallet creation, a top up, a send and a sync pass, so a wiring
+  regression fails even when every unit test passes.
+
+Widget tests that touch drift run inside `tester.runAsync` with short real
+delays: drift notifies stream listeners through real event-loop timers, which
+the fake-async zone would leave pending forever.
 
 ## Status
 
-Active development. The roadmap is tracked in commit history and ADRs; the
-default branch is kept green.
+Feature-complete for the scope this repo set out to demonstrate: offline-first
+ledger, encrypted storage, PIN and biometric unlock, an outbox with retries,
+full Arabic and English with RTL. Active development continues; the default
+branch is kept green, and design decisions are recorded as ADRs rather than
+left in commit messages.
 
 ## License
 

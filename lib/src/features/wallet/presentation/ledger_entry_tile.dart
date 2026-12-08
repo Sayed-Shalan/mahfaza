@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../core/format/app_date_format.dart';
 import '../domain/ledger_entry.dart';
 import 'money_format.dart';
 
@@ -25,7 +25,7 @@ class LedgerEntryTile extends StatelessWidget {
         [
           if (entry.counterparty != null) entry.counterparty!,
           if (entry.note != null) entry.note!,
-          DateFormat.yMMMd(locale).add_Hm().format(entry.createdAt.toLocal()),
+          formatLedgerDate(entry.createdAt, locale),
         ].join(' · '),
       ),
       trailing: Column(

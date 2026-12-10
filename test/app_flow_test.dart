@@ -10,6 +10,7 @@ import 'package:mahfaza/src/features/auth/domain/auth_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/providers.dart';
 
+import 'prefs_helper.dart';
 import 'sqlite_test_setup.dart';
 
 class _NoBiometrics implements BiometricGateway {
@@ -50,9 +51,11 @@ void main() {
     await tester.runAsync(() async {
       FlutterSecureStorage.setMockInitialValues({});
       final db = AppDatabase.forTesting();
+      final prefs = await sharedPreferencesOverride();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            prefs,
             authRepositoryProvider.overrideWithValue(
               SecureAuthRepository(biometrics: _NoBiometrics()),
             ),

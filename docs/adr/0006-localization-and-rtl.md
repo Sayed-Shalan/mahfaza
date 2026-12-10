@@ -21,11 +21,14 @@ screen readers, so accessibility labels are part of the localized surface.
   per screen; `MaterialApp.locale` plus the generated delegates make the
   whole tree flip, including the PIN pad grid, ledger tiles and form fields.
   A test asserts the resolved `TextDirection` for both locales.
-- **Runtime switch, session-scoped.** `LocaleController` holds a nullable
-  locale override (`null` = follow the system). The language menu on the home
-  app bar switches it live. The choice is deliberately in memory until the
-  settings milestone owns persistence; a popup value of `null` means
-  "dismissed", so the system option goes through a sentinel enum.
+- **Runtime switch, remembered.** `LocaleController` holds a nullable locale
+  override (`null` = follow the system) and persists it in shared preferences
+  under `mahfaza_locale`. Preferences are loaded in `main()` before the first
+  frame, so a launch never paints in the wrong language first; the override
+  is read synchronously from an overridden provider. It deliberately does not
+  live in the encrypted database: the language must be known before the
+  database key is unlocked. A popup value of `null` means "dismissed", so the
+  system option goes through a sentinel enum.
 - **Typed errors, localized at the widget.** The auth controller returns
   `AuthUserError.wrongPin` / `pinsDoNotMatch` instead of English strings;
   the PIN screen maps them to `l10n` values. Repository failures remain
@@ -39,6 +42,8 @@ screen readers, so accessibility labels are part of the localized surface.
 ## Consequences
 
 - Adding a language is an ARB file plus a delegate, not a sweep of screens.
+- Preferences load before the database, so the first frame is already in the
+  right language and direction.
 - Every widget test mounts a `MaterialApp` with the real delegates (shared
   `localizedTestApp` helper); a bare `MaterialApp` fails loudly instead of
   rendering English silently.

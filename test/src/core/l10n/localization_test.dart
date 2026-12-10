@@ -9,6 +9,7 @@ import 'package:mahfaza/src/features/wallet/data/providers.dart';
 import 'package:mahfaza/src/features/wallet/presentation/home_screen.dart';
 
 import '../../../l10n_test_app.dart';
+import '../../../prefs_helper.dart';
 import '../../../sqlite_test_setup.dart';
 
 /// Mirrors how the real app wires the locale override into MaterialApp.
@@ -100,6 +101,41 @@ void main() {
     });
   });
 
+  testWidgets('the language choice survives a restart', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      await DriftWalletRepository(
+        db,
+      ).createAccount(ownerName: 'Sayed', currencyCode: 'EGP');
+      final prefs = await sharedPreferencesOverride();
+      Widget buildApp() => ProviderScope(
+        overrides: [prefs, appDatabaseProvider.overrideWithValue(db)],
+        child: const _LocaleDrivenApp(home: HomeScreen()),
+      );
+
+      await tester.pumpWidget(buildApp());
+      await settle(tester);
+      expect(find.text('Total balance'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.language));
+      await settle(tester);
+      await tester.tap(find.text('العربية').last);
+      await settle(tester);
+      expect(find.text('الرصيد الإجمالي'), findsOneWidget);
+
+      // Tear the app down and build it again: the choice is remembered, so
+      // the first frame is already Arabic.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await tester.pumpWidget(buildApp());
+      await settle(tester);
+      expect(find.text('الرصيد الإجمالي'), findsOneWidget);
+      expect(find.text('Total balance'), findsNothing);
+
+      await disposeAll(tester, db);
+    });
+  });
+
   testWidgets('the language menu switches the whole shell at runtime', (
     tester,
   ) async {
@@ -108,9 +144,10 @@ void main() {
       await DriftWalletRepository(
         db,
       ).createAccount(ownerName: 'Sayed', currencyCode: 'EGP');
+      final prefs = await sharedPreferencesOverride();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          overrides: [prefs, appDatabaseProvider.overrideWithValue(db)],
           child: const _LocaleDrivenApp(home: HomeScreen()),
         ),
       );

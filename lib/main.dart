@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/app_localizations.dart';
 import 'src/core/l10n/locale_controller.dart';
 import 'src/features/auth/presentation/auth_gate.dart';
 
-void main() {
-  runApp(const ProviderScope(child: MahfazaApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Preferences are read before the first frame: the language choice has to
+  // be applied before anything paints.
+  final preferences = await SharedPreferences.getInstance();
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+      child: const MahfazaApp(),
+    ),
+  );
 }
 
 class MahfazaApp extends ConsumerWidget {

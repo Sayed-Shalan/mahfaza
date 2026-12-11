@@ -38,8 +38,12 @@ as a placeholder box.
 ## What it demonstrates
 
 - **Offline-first sync.** Every write commits locally first and lands in an
-  outbox; a sync engine pushes and pulls with idempotency keys and resolves
-  conflicts deterministically. The UI never blocks on the network.
+  outbox; a sync engine pushes and pulls with idempotency keys. Mutable
+  records are reconciled against the last agreed version, so a one-sided edit
+  syncs quietly and a genuine double edit resolves by a total order and is
+  shown to the owner instead of being lost. See
+  [ADR 0007](docs/adr/0007-mutable-record-conflicts.md). The UI never blocks
+  on the network.
 - **Correct money handling.** All amounts are integer minor units
   (`Money(1250, Currency.egp)` is EGP 12.50), with exact parsing, splitting
   and comparison. See [ADR 0002](docs/adr/0002-money-representation.md).

@@ -1,5 +1,6 @@
 import '../../../core/domain/currency.dart';
 import '../../../core/domain/money.dart';
+import '../domain/account_profile.dart';
 import '../domain/ledger_entry.dart' as domain;
 import '../domain/wallet_account.dart' as domain;
 import 'app_database.dart';
@@ -11,6 +12,20 @@ extension WalletAccountRowMapper on WalletAccountRow {
       ownerName: ownerName,
       currency: Currency.fromCode(currencyCode),
       createdAt: createdAt,
+    );
+  }
+}
+
+extension AccountProfileRowMapper on WalletAccountRow {
+  /// The mutable profile view of this row. A row written before schema v2 has
+  /// no version stamps, so it reads as revision 1 written at creation.
+  AccountProfile toProfile() {
+    return AccountProfile(
+      accountId: id,
+      ownerName: ownerName,
+      currency: Currency.fromCode(currencyCode),
+      updatedAt: updatedAt ?? createdAt,
+      revision: revision ?? 1,
     );
   }
 }

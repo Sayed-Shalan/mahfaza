@@ -52,6 +52,7 @@ class _WalletHome extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const _ProfileConflictNotice(),
           _BalanceCard(balance: balance),
           const SizedBox(height: 16),
           Row(
@@ -89,6 +90,67 @@ class _WalletHome extends ConsumerWidget {
             for (final LedgerEntry entry in entries)
               LedgerEntryTile(entry: entry),
         ],
+      ),
+    );
+  }
+}
+
+/// Shown when a sync pass had to replace a profile value this device held
+/// with a newer one from another device. It names the value that is in force
+/// now, so the owner can see what changed without opening a log, and it stays
+/// until dismissed because a silently overwritten name is exactly the kind of
+/// surprise an offline-first app must not spring on someone.
+class _ProfileConflictNotice extends ConsumerWidget {
+  const _ProfileConflictNotice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final conflicts =
+        ref.watch(unacknowledgedConflictsProvider).valueOrNull ?? const [];
+    if (conflicts.isEmpty) return const SizedBox.shrink();
+    final latest = conflicts.first;
+    final theme = Theme.of(context);
+    return Card(
+      color: theme.colorScheme.tertiaryContainer,
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.merge_type,
+              color: theme.colorScheme.onTertiaryContainer,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.profileConflictTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.profileConflictBody(latest.winner.ownerName),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.read(conflictRepositoryProvider).acknowledge(latest.id),
+              child: Text(l10n.dismiss),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -192,8 +254,22 @@ class _SyncAction extends ConsumerWidget {
       tooltip: l10n.syncNow,
       onPressed: () async {
         final summary = await ref.read(syncEngineProvider).syncOnce();
+        // The profile is a single mutable record, not an outbox entry, so it
+        // is reconciled separately: read the server's copy, compare both
+        // sides with the last agreed version, then write.
+        final reconciliation = await ref
+            .read(profileSyncServiceProvider)
+            .reconcile();
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        final failure = reconciliation.failureOrNull;
+        if (failure != null) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.profileSyncFailed(failure.message))),
+          );
+          return;
+        }
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
               summary.processed == 0

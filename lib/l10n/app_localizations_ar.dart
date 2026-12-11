@@ -75,6 +75,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get totalBalance => 'الرصيد الإجمالي';
 
   @override
+  String get profileConflictTitle => 'تم تحديث بيانات الحساب من جهاز آخر';
+
+  @override
+  String profileConflictBody(String ownerName) {
+    return 'اعتُمدت نسخة أحدث من جهاز آخر، والاسم على هذا الحساب الآن: $ownerName.';
+  }
+
+  @override
+  String get dismiss => 'إغلاق';
+
+  @override
+  String profileSyncFailed(String error) {
+    return 'تعذّرت مطابقة بيانات الحساب: $error';
+  }
+
+  @override
   String get syncNow => 'زامن الآن';
 
   @override

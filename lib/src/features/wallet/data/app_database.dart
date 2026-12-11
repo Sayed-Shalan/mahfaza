@@ -10,7 +10,13 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [WalletAccounts, LedgerEntries, OutboxOperations, SyncMetadata],
+  tables: [
+    WalletAccounts,
+    LedgerEntries,
+    OutboxOperations,
+    SyncMetadata,
+    SyncConflicts,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -19,14 +25,28 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
       onCreate: (migrator) => migrator.createAll(),
-      // No migrations yet. Every schema bump adds a step here and a
-      // migration test under test/src/features/wallet/data.
+      onUpgrade: (migrator, from, to) async {
+        if (from < 2) {
+          // Profile versioning plus the table that records resolved
+          // conflicts. Existing rows become revision 1, written when the
+          // account was created, so a v1 database and a fresh v2 database
+          // agree on what "the last agreed version" means.
+          await migrator.addColumn(walletAccounts, walletAccounts.updatedAt);
+          await migrator.addColumn(walletAccounts, walletAccounts.revision);
+          await customStatement(
+            'UPDATE wallet_accounts SET updated_at = created_at, revision = 1',
+          );
+          await migrator.createTable(syncConflicts);
+        }
+      },
+      // Every schema bump adds a step above and a migration test under
+      // test/src/features/wallet/data.
     );
   }
 

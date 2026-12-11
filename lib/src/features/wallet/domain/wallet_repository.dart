@@ -1,5 +1,6 @@
 import '../../../core/domain/money.dart';
 import '../../../core/domain/result.dart';
+import 'account_profile.dart';
 import 'wallet_account.dart';
 
 /// Read access to the wallet account and its derived balance.
@@ -14,6 +15,17 @@ abstract interface class WalletRepository {
 
   /// The device's primary account, or null before onboarding completes.
   Stream<WalletAccount?> watchPrimaryAccount();
+
+  /// The primary account, read once. Sync needs the id, not a subscription.
+  Future<WalletAccount?> primaryAccount();
+
+  /// The mutable profile of [accountId], or null when the row is gone.
+  Future<AccountProfile?> profileOf(String accountId);
+
+  /// Stores a profile exactly as the server sent it, version stamps included:
+  /// the server's stamps are the truth for a version this device did not
+  /// write, so they must not be bumped locally.
+  Future<Result<void>> applyRemoteProfile(AccountProfile profile);
 
   /// Sum of all ledger effects for [accountId], zero when empty.
   Stream<Money> watchBalance(String accountId);

@@ -23,6 +23,11 @@
   "activity": "الحركات",
   "noTransactionsYet": "لا توجد معاملات بعد. اشحن رصيدك للبدء.",
   "totalBalance": "الرصيد الإجمالي",
+
+  "profileConflictTitle": "تم تحديث بيانات الحساب من جهاز آخر",
+  "profileConflictBody": "اعتُمدت نسخة أحدث من جهاز آخر، والاسم على هذا الحساب الآن: {ownerName}.",
+  "dismiss": "إغلاق",
+  "profileSyncFailed": "تعذّرت مطابقة بيانات الحساب: {error}",
   "syncNow": "زامن الآن",
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",

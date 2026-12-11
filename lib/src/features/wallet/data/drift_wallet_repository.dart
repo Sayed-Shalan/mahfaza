@@ -1,9 +1,11 @@
+import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/domain/currency.dart';
 import '../../../core/domain/failure.dart';
 import '../../../core/domain/money.dart';
 import '../../../core/domain/result.dart';
+import '../domain/account_profile.dart';
 import '../domain/wallet_account.dart';
 import '../domain/wallet_repository.dart';
 import 'app_database.dart';
@@ -35,6 +37,8 @@ class DriftWalletRepository implements WalletRepository {
               ownerName: account.ownerName,
               currencyCode: account.currency.code,
               createdAt: account.createdAt,
+              updatedAt: Value(account.createdAt),
+              revision: const Value(1),
             ),
           );
       return Result.ok(account);
@@ -49,6 +53,44 @@ class DriftWalletRepository implements WalletRepository {
   Stream<WalletAccount?> watchPrimaryAccount() {
     final query = _db.select(_db.walletAccounts)..limit(1);
     return query.watchSingleOrNull().map((row) => row?.toDomain());
+  }
+
+  @override
+  Future<WalletAccount?> primaryAccount() async {
+    final query = _db.select(_db.walletAccounts)..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.toDomain();
+  }
+
+  @override
+  Future<AccountProfile?> profileOf(String accountId) async {
+    final query = _db.select(_db.walletAccounts)
+      ..where((account) => account.id.equals(accountId));
+    final row = await query.getSingleOrNull();
+    return row?.toProfile();
+  }
+
+  @override
+  Future<Result<void>> applyRemoteProfile(AccountProfile profile) async {
+    try {
+      final changed =
+          await (_db.update(
+            _db.walletAccounts,
+          )..where((account) => account.id.equals(profile.accountId))).write(
+            WalletAccountsCompanion(
+              ownerName: Value(profile.ownerName),
+              currencyCode: Value(profile.currency.code),
+              updatedAt: Value(profile.updatedAt),
+              revision: Value(profile.revision),
+            ),
+          );
+      if (changed == 0) {
+        return const Err(StorageFailure('Account not found'));
+      }
+      return const Ok(null);
+    } on Exception catch (error) {
+      return Err(StorageFailure(error.toString()));
+    }
   }
 
   @override

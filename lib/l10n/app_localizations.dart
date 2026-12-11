@@ -218,6 +218,30 @@ abstract class AppLocalizations {
   /// **'Total balance'**
   String get totalBalance;
 
+  /// Title of the notice shown when a sync replaced a profile value this device held.
+  ///
+  /// In en, this message translates to:
+  /// **'Account updated on another device'**
+  String get profileConflictTitle;
+
+  /// Names the value that is in force after a profile conflict was resolved.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version from another device was kept, so the name on this account is now {ownerName}.'**
+  String profileConflictBody(String ownerName);
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @profileSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reconcile the account profile: {error}'**
+  String profileSyncFailed(String error);
+
   /// No description provided for @syncNow.
   ///
   /// In en, this message translates to:

@@ -38,6 +38,21 @@
   "activity": "Activity",
   "noTransactionsYet": "No transactions yet. Top up to get started.",
   "totalBalance": "Total balance",
+
+  "profileConflictTitle": "Account updated on another device",
+  "@profileConflictTitle": {
+    "description": "Title of the notice shown when a sync replaced a profile value this device held."
+  },
+  "profileConflictBody": "A newer version from another device was kept, so the name on this account is now {ownerName}.",
+  "@profileConflictBody": {
+    "description": "Names the value that is in force after a profile conflict was resolved.",
+    "placeholders": {"ownerName": {"type": "String"}}
+  },
+  "dismiss": "Dismiss",
+  "profileSyncFailed": "Could not reconcile the account profile: {error}",
+  "@profileSyncFailed": {
+    "placeholders": {"error": {"type": "String"}}
+  },
   "syncNow": "Sync now",
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",

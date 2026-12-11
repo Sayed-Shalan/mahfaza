@@ -8,6 +8,16 @@ class WalletAccounts extends Table {
   TextColumn get currencyCode => text()();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// When the profile fields were last written, in UTC. Nullable in SQL only
+  /// so the schema v2 migration can add it to existing rows with a plain
+  /// ALTER; the repository always writes it, and the mapper falls back to
+  /// [createdAt] for a row that predates it.
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+
+  /// Writes this device has made to the profile. Breaks ties between two
+  /// devices that wrote at the same instant.
+  IntColumn get revision => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -42,6 +52,23 @@ class OutboxOperations extends Table {
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Mutable-record conflicts that have been resolved, kept until the owner
+/// dismisses them. The losing value is stored in full so nothing is lost
+/// silently.
+@DataClassName('SyncConflictRow')
+class SyncConflicts extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text()();
+  TextColumn get recordType => text()();
+  TextColumn get winnerJson => text()();
+  TextColumn get loserJson => text()();
+  DateTimeColumn get resolvedAt => dateTime()();
+  DateTimeColumn get acknowledgedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -75,6 +75,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalBalance => 'Total balance';
 
   @override
+  String get profileConflictTitle => 'Account updated on another device';
+
+  @override
+  String profileConflictBody(String ownerName) {
+    return 'A newer version from another device was kept, so the name on this account is now $ownerName.';
+  }
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String profileSyncFailed(String error) {
+    return 'Could not reconcile the account profile: $error';
+  }
+
+  @override
   String get syncNow => 'Sync now';
 
   @override

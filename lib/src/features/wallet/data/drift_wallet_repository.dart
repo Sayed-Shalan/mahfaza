@@ -94,6 +94,44 @@ class DriftWalletRepository implements WalletRepository {
   }
 
   @override
+  Future<Result<AccountProfile>> updateProfile({
+    required String accountId,
+    required String ownerName,
+  }) async {
+    final trimmed = ownerName.trim();
+    if (trimmed.isEmpty) {
+      return const Err(ValidationFailure('Owner name cannot be empty'));
+    }
+    try {
+      final current = await profileOf(accountId);
+      if (current == null) {
+        return const Err(StorageFailure('Account not found'));
+      }
+      final updated = current.copyWith(
+        ownerName: trimmed,
+        updatedAt: DateTime.now().toUtc(),
+        revision: current.revision + 1,
+      );
+      final changed =
+          await (_db.update(
+            _db.walletAccounts,
+          )..where((account) => account.id.equals(accountId))).write(
+            WalletAccountsCompanion(
+              ownerName: Value(updated.ownerName),
+              updatedAt: Value(updated.updatedAt),
+              revision: Value(updated.revision),
+            ),
+          );
+      if (changed == 0) {
+        return const Err(StorageFailure('Account not found'));
+      }
+      return Ok(updated);
+    } on Exception catch (error) {
+      return Err(StorageFailure(error.toString()));
+    }
+  }
+
+  @override
   Stream<Money> watchBalance(String accountId) {
     final accountQuery = _db.select(_db.walletAccounts)
       ..where((account) => account.id.equals(accountId));

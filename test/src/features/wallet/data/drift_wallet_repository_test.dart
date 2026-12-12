@@ -103,4 +103,48 @@ void main() {
       expect(balance.currency, Currency.egp);
     });
   });
+
+  group('updateProfile', () {
+    test('moves the version forward and stores the trimmed name', () async {
+      final id = await createAccount();
+      final before = (await wallets.profileOf(id))!;
+
+      final result = await wallets.updateProfile(
+        accountId: id,
+        ownerName: '  Sayed Shalan  ',
+      );
+
+      final updated = result.valueOrNull!;
+      expect(updated.ownerName, 'Sayed Shalan');
+      expect(updated.revision, before.revision + 1);
+      expect(
+        updated.updatedAt.compareTo(before.updatedAt) >= 0,
+        isTrue,
+        reason: 'an edit must not look older than the version it replaced',
+      );
+      expect(await wallets.profileOf(id), updated);
+    });
+
+    test('rejects an empty name without touching the row', () async {
+      final id = await createAccount();
+      final before = await wallets.profileOf(id);
+
+      final result = await wallets.updateProfile(
+        accountId: id,
+        ownerName: '   ',
+      );
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+      expect(await wallets.profileOf(id), before);
+    });
+
+    test('reports a missing account', () async {
+      final result = await wallets.updateProfile(
+        accountId: 'no-such-account',
+        ownerName: 'Sayed',
+      );
+
+      expect(result.failureOrNull, isA<StorageFailure>());
+    });
+  });
 }

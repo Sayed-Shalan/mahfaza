@@ -218,6 +218,42 @@ abstract class AppLocalizations {
   /// **'Total balance'**
   String get totalBalance;
 
+  /// Shows the mutable account holder name on the balance card.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder: {name}'**
+  String accountHolder(String name);
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder'**
+  String get profileTitle;
+
+  /// No description provided for @editProfileTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit account holder'**
+  String get editProfileTooltip;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder updated'**
+  String get profileSaved;
+
+  /// No description provided for @profileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the account holder: {error}'**
+  String profileSaveFailed(String error);
+
   /// Title of the notice shown when a sync replaced a profile value this device held.
   ///
   /// In en, this message translates to:

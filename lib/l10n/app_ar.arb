@@ -23,6 +23,12 @@
   "activity": "الحركات",
   "noTransactionsYet": "لا توجد معاملات بعد. اشحن رصيدك للبدء.",
   "totalBalance": "الرصيد الإجمالي",
+  "accountHolder": "صاحب الحساب: {name}",
+  "profileTitle": "صاحب الحساب",
+  "editProfileTooltip": "تعديل صاحب الحساب",
+  "save": "حفظ",
+  "profileSaved": "تم تحديث بيانات صاحب الحساب",
+  "profileSaveFailed": "تعذّر حفظ بيانات صاحب الحساب: {error}",
 
   "profileConflictTitle": "تم تحديث بيانات الحساب من جهاز آخر",
   "profileConflictBody": "اعتُمدت نسخة أحدث من جهاز آخر، والاسم على هذا الحساب الآن: {ownerName}.",

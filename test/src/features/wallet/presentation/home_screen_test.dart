@@ -116,6 +116,46 @@ void main() {
     });
   });
 
+  testWidgets('edits the account holder and shows the new name', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Account holder: Sayed'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Edit account holder'));
+      await settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Owner name'),
+        'Sayed Shalan',
+      );
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+
+      expect(find.text('Account holder: Sayed Shalan'), findsOneWidget);
+      final profile = await wallets.profileOf(account.valueOrNull!.id);
+      expect(profile?.ownerName, 'Sayed Shalan');
+      expect(profile?.revision, 2);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('top up records an entry and updates the balance', (
     tester,
   ) async {

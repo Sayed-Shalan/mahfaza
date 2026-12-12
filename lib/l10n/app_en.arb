@@ -38,6 +38,19 @@
   "activity": "Activity",
   "noTransactionsYet": "No transactions yet. Top up to get started.",
   "totalBalance": "Total balance",
+  "accountHolder": "Account holder: {name}",
+  "@accountHolder": {
+    "description": "Shows the mutable account holder name on the balance card.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "profileTitle": "Account holder",
+  "editProfileTooltip": "Edit account holder",
+  "save": "Save",
+  "profileSaved": "Account holder updated",
+  "profileSaveFailed": "Could not save the account holder: {error}",
+  "@profileSaveFailed": {
+    "placeholders": {"error": {"type": "String"}}
+  },
 
   "profileConflictTitle": "Account updated on another device",
   "@profileConflictTitle": {

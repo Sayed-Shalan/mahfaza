@@ -75,6 +75,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalBalance => 'Total balance';
 
   @override
+  String accountHolder(String name) {
+    return 'Account holder: $name';
+  }
+
+  @override
+  String get profileTitle => 'Account holder';
+
+  @override
+  String get editProfileTooltip => 'Edit account holder';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get profileSaved => 'Account holder updated';
+
+  @override
+  String profileSaveFailed(String error) {
+    return 'Could not save the account holder: $error';
+  }
+
+  @override
   String get profileConflictTitle => 'Account updated on another device';
 
   @override

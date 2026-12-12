@@ -75,6 +75,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get totalBalance => 'الرصيد الإجمالي';
 
   @override
+  String accountHolder(String name) {
+    return 'صاحب الحساب: $name';
+  }
+
+  @override
+  String get profileTitle => 'صاحب الحساب';
+
+  @override
+  String get editProfileTooltip => 'تعديل صاحب الحساب';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get profileSaved => 'تم تحديث بيانات صاحب الحساب';
+
+  @override
+  String profileSaveFailed(String error) {
+    return 'تعذّر حفظ بيانات صاحب الحساب: $error';
+  }
+
+  @override
   String get profileConflictTitle => 'تم تحديث بيانات الحساب من جهاز آخر';
 
   @override

@@ -6,10 +6,12 @@ import '../../../core/domain/money.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../sync/data/providers.dart';
 import '../domain/ledger_entry.dart';
+import '../domain/wallet_account.dart';
 import 'account_setup_screen.dart';
 import 'send_screen.dart';
 import 'ledger_entry_tile.dart';
 import 'money_format.dart';
+import 'profile_screen.dart';
 import 'top_up_sheet.dart';
 import 'wallet_providers.dart';
 
@@ -30,14 +32,17 @@ class HomeScreen extends ConsumerWidget {
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, _) =>
           Scaffold(body: Center(child: Text(l10n.walletLoadError('$error')))),
-      data: (value) =>
-          value == null ? const AccountSetupScreen() : const _WalletHome(),
+      data: (value) => value == null
+          ? const AccountSetupScreen()
+          : _WalletHome(account: value),
     );
   }
 }
 
 class _WalletHome extends ConsumerWidget {
-  const _WalletHome();
+  const _WalletHome({required this.account});
+
+  final WalletAccount account;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,13 +52,17 @@ class _WalletHome extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
-        actions: const [_LanguageMenu(), _SyncAction()],
+        actions: [
+          const _LanguageMenu(),
+          _ProfileAction(account: account),
+          const _SyncAction(),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const _ProfileConflictNotice(),
-          _BalanceCard(balance: balance),
+          _BalanceCard(balance: balance, ownerName: account.ownerName),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -157,9 +166,14 @@ class _ProfileConflictNotice extends ConsumerWidget {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required Money? balance}) : _balance = balance;
+  const _BalanceCard({required Money? balance, required this.ownerName})
+    : _balance = balance;
 
   final Money? _balance;
+
+  /// The mutable half of the account, shown here so an edit is visible on the
+  /// screen the citizen actually looks at.
+  final String ownerName;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +205,35 @@ class _BalanceCard extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.accountHolder(ownerName),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the account holder screen, where the name is edited.
+class _ProfileAction extends StatelessWidget {
+  const _ProfileAction({required this.account});
+
+  final WalletAccount account;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      icon: const Icon(Icons.person_outline),
+      tooltip: l10n.editProfileTooltip,
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ProfileScreen(account: account),
         ),
       ),
     );

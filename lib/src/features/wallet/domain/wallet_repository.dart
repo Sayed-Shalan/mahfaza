@@ -27,6 +27,14 @@ abstract interface class WalletRepository {
   /// write, so they must not be bumped locally.
   Future<Result<void>> applyRemoteProfile(AccountProfile profile);
 
+  /// A local edit of the owner name. The version moves forward, because this
+  /// device is the side that changed: the next sync has to see it as newer
+  /// than the copy the server holds.
+  Future<Result<AccountProfile>> updateProfile({
+    required String accountId,
+    required String ownerName,
+  });
+
   /// Sum of all ledger effects for [accountId], zero when empty.
   Stream<Money> watchBalance(String accountId);
 }

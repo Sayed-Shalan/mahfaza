@@ -7,6 +7,7 @@ import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/providers.dart';
 import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
 import 'package:mahfaza/src/features/wallet/presentation/home_screen.dart';
+import 'package:mahfaza/src/features/wallet/presentation/ledger_entry_tile.dart';
 
 import '../../../../l10n_test_app.dart';
 
@@ -86,7 +87,7 @@ void main() {
 
       // Back on home: balance dropped, the transfer shows as pending.
       expect(find.text('EGP 750.00'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Sent'), findsOneWidget);
+      expect(find.widgetWithText(LedgerEntryTile, 'Sent'), findsOneWidget);
       expect(find.text('-EGP 250.00'), findsOneWidget);
       expect(find.textContaining('Mona'), findsWidgets);
       expect(find.text('Pending'), findsNWidgets(2));

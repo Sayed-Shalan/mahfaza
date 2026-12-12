@@ -7,6 +7,7 @@ import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/providers.dart';
 import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
 import 'package:mahfaza/src/features/wallet/presentation/home_screen.dart';
+import 'package:mahfaza/src/features/wallet/presentation/ledger_entry_tile.dart';
 
 import '../../../../l10n_test_app.dart';
 
@@ -102,8 +103,8 @@ void main() {
 
       // 1000.00 in, 150.50 out.
       expect(find.text('EGP 849.50'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Top up'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Sent'), findsOneWidget);
+      expect(find.widgetWithText(LedgerEntryTile, 'Top up'), findsOneWidget);
+      expect(find.widgetWithText(LedgerEntryTile, 'Sent'), findsOneWidget);
       expect(find.text('+EGP 1,000.00'), findsOneWidget);
       expect(find.text('-EGP 150.50'), findsOneWidget);
       // Both entries are pending until the sync engine acknowledges them.

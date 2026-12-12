@@ -7,10 +7,20 @@ import 'money_format.dart';
 
 /// One row in the activity list: what happened, with whom, when, how much,
 /// and where the entry stands against the backend.
+///
+/// The date sits on its own full-width line under the row instead of in the
+/// subtitle column. In the subtitle it shares space with the amount, and a
+/// wide amount (a four-figure top-up) squeezes the date until it wraps inside
+/// itself, which strands the year under the month and reads as a broken date
+/// in Arabic. A line of its own cannot be squeezed.
 class LedgerEntryTile extends StatelessWidget {
   const LedgerEntryTile({super.key, required this.entry});
 
   final LedgerEntry entry;
+
+  /// Left inset that lines the date up with the title, matching the leading
+  /// avatar (40) plus its gap (16).
+  static const double _textInset = 56;
 
   @override
   Widget build(BuildContext context) {
@@ -22,38 +32,60 @@ class LedgerEntryTile extends StatelessWidget {
       if (entry.counterparty != null) entry.counterparty!,
       if (entry.note != null) entry.note!,
     ].join(' · ');
-    return ListTile(
-      leading: CircleAvatar(child: Icon(_iconFor(entry.kind))),
-      title: Text(_titleFor(l10n, entry.kind)),
-      // The date and time get their own line. Joined into one paragraph they
-      // wrap inside the date, which strands the year under the month and
-      // reads as a broken date in Arabic.
-      subtitle: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          if (meta.isNotEmpty) Text(meta),
-          Text(
-            formatLedgerDate(entry.createdAt, locale),
-            style: theme.textTheme.bodySmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(child: Icon(_iconFor(entry.kind))),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _titleFor(l10n, entry.kind),
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    if (meta.isNotEmpty)
+                      Text(meta, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatSignedAmount(entry.signedAmount, locale: locale),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: outgoing
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (entry.status != SyncStatus.synced)
+                    _StatusChip(status: entry.status),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            formatSignedAmount(entry.signedAmount, locale: locale),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: outgoing
-                  ? theme.colorScheme.error
-                  : theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: _textInset,
+              top: 4,
+            ),
+            child: Text(
+              formatLedgerDate(entry.createdAt, locale),
+              style: theme.textTheme.bodySmall,
+              maxLines: 1,
+              softWrap: false,
             ),
           ),
-          if (entry.status != SyncStatus.synced)
-            _StatusChip(status: entry.status),
         ],
       ),
     );

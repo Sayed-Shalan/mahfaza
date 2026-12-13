@@ -92,6 +92,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSaved => 'تم تحديث بيانات صاحب الحساب';
 
   @override
+  String get currencyLockedHint =>
+      'ثابتة بعد أول حركة، حتى تحتفظ المبالغ السابقة بعملتها.';
+
+  @override
   String profileSaveFailed(String error) {
     return 'تعذّر حفظ بيانات صاحب الحساب: $error';
   }

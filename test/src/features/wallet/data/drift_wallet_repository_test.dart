@@ -112,6 +112,7 @@ void main() {
       final result = await wallets.updateProfile(
         accountId: id,
         ownerName: '  Sayed Shalan  ',
+        currencyCode: 'EGP',
       );
 
       final updated = result.valueOrNull!;
@@ -132,16 +133,81 @@ void main() {
       final result = await wallets.updateProfile(
         accountId: id,
         ownerName: '   ',
+        currencyCode: 'EGP',
       );
 
       expect(result.failureOrNull, isA<ValidationFailure>());
       expect(await wallets.profileOf(id), before);
     });
 
+    test('changes the currency while the ledger is empty', () async {
+      final id = await createAccount();
+
+      final result = await wallets.updateProfile(
+        accountId: id,
+        ownerName: 'Sayed',
+        currencyCode: 'SAR',
+      );
+
+      final updated = result.valueOrNull!;
+      expect(updated.currency, Currency.sar);
+      expect((await wallets.profileOf(id))?.currency, Currency.sar);
+    });
+
+    test('refuses to relabel the currency once money has moved', () async {
+      final id = await createAccount();
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      final before = await wallets.profileOf(id);
+
+      final result = await wallets.updateProfile(
+        accountId: id,
+        ownerName: 'Sayed',
+        currencyCode: 'SAR',
+      );
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+      expect(await wallets.profileOf(id), before);
+    });
+
+    test('still allows a name change when the ledger has entries', () async {
+      final id = await createAccount();
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+
+      final result = await wallets.updateProfile(
+        accountId: id,
+        ownerName: 'Sayed Shalan',
+        currencyCode: 'EGP',
+      );
+
+      expect(result.valueOrNull?.ownerName, 'Sayed Shalan');
+      expect(result.valueOrNull?.currency, Currency.egp);
+    });
+
+    test('rejects a currency this build does not support', () async {
+      final id = await createAccount();
+
+      final result = await wallets.updateProfile(
+        accountId: id,
+        ownerName: 'Sayed',
+        currencyCode: 'XYZ',
+      );
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+    });
+
     test('reports a missing account', () async {
       final result = await wallets.updateProfile(
         accountId: 'no-such-account',
         ownerName: 'Sayed',
+        currencyCode: 'EGP',
       );
 
       expect(result.failureOrNull, isA<StorageFailure>());

@@ -27,12 +27,18 @@ abstract interface class WalletRepository {
   /// write, so they must not be bumped locally.
   Future<Result<void>> applyRemoteProfile(AccountProfile profile);
 
-  /// A local edit of the owner name. The version moves forward, because this
-  /// device is the side that changed: the next sync has to see it as newer
-  /// than the copy the server holds.
+  /// A local edit of the mutable profile. The version moves forward, because
+  /// this device is the side that changed: the next sync has to see it as
+  /// newer than the copy the server holds.
+  ///
+  /// The currency may only change while the ledger is empty. Amounts are
+  /// stored in minor units and read in the account's currency, so relabelling
+  /// an account that already holds money would restate every past entry as a
+  /// different currency. That is a migration decision, not an edit.
   Future<Result<AccountProfile>> updateProfile({
     required String accountId,
     required String ownerName,
+    required String currencyCode,
   });
 
   /// Sum of all ledger effects for [accountId], zero when empty.

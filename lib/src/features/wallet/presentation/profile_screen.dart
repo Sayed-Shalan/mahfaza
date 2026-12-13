@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../core/domain/currency.dart';
 import '../data/providers.dart';
 import '../domain/wallet_account.dart';
+import 'wallet_providers.dart';
 
 /// Editing the account holder's name.
 ///
@@ -21,6 +23,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   late final TextEditingController _nameController;
+  late Currency _currency;
   bool _saving = false;
   String? _error;
 
@@ -28,6 +31,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.account.ownerName);
+    _currency = widget.account.currency;
   }
 
   @override
@@ -43,7 +47,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       setState(() => _error = l10n.errorEnterOwnerName);
       return;
     }
-    if (name == widget.account.ownerName) {
+    if (name == widget.account.ownerName &&
+        _currency == widget.account.currency) {
       // Nothing changed, so nothing is written and no revision is burned.
       Navigator.of(context).pop();
       return;
@@ -54,7 +59,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     });
     final result = await ref
         .read(walletRepositoryProvider)
-        .updateProfile(accountId: widget.account.id, ownerName: name);
+        .updateProfile(
+          accountId: widget.account.id,
+          ownerName: name,
+          currencyCode: _currency.code,
+        );
     if (!mounted) return;
     result.fold(
       (_) {
@@ -75,6 +84,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // The currency is fixed once money has moved: every entry is read in the
+    // account's currency, so a relabel would restate history.
+    final hasEntries =
+        ref.watch(ledgerEntriesProvider).valueOrNull?.isNotEmpty ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileTitle)),
       body: Padding(
@@ -91,6 +104,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 border: const OutlineInputBorder(),
               ),
               onSubmitted: (_) => _save(),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<Currency>(
+              initialValue: _currency,
+              decoration: InputDecoration(
+                labelText: l10n.currencyLabel,
+                border: const OutlineInputBorder(),
+                helperText: hasEntries ? l10n.currencyLockedHint : null,
+              ),
+              items: [
+                for (final currency in Currency.supported)
+                  DropdownMenuItem(value: currency, child: Text(currency.code)),
+              ],
+              onChanged: hasEntries || _saving
+                  ? null
+                  : (currency) {
+                      if (currency != null) {
+                        setState(() => _currency = currency);
+                      }
+                    },
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),

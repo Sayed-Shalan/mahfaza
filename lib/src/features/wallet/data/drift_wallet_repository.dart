@@ -97,18 +97,40 @@ class DriftWalletRepository implements WalletRepository {
   Future<Result<AccountProfile>> updateProfile({
     required String accountId,
     required String ownerName,
+    required String currencyCode,
   }) async {
     final trimmed = ownerName.trim();
     if (trimmed.isEmpty) {
       return const Err(ValidationFailure('Owner name cannot be empty'));
+    }
+    final Currency currency;
+    try {
+      currency = Currency.fromCode(currencyCode);
+    } on ArgumentError catch (error) {
+      return Err(ValidationFailure(error.message.toString()));
     }
     try {
       final current = await profileOf(accountId);
       if (current == null) {
         return const Err(StorageFailure('Account not found'));
       }
+      if (currency != current.currency) {
+        // Every ledger entry is read in the account's currency, so relabelling
+        // an account that already holds entries would restate its history.
+        final entries = await (_db.select(
+          _db.ledgerEntries,
+        )..where((entry) => entry.accountId.equals(accountId))).get();
+        if (entries.isNotEmpty) {
+          return const Err(
+            ValidationFailure(
+              'Currency cannot change once the ledger has entries',
+            ),
+          );
+        }
+      }
       final updated = current.copyWith(
         ownerName: trimmed,
+        currency: currency,
         updatedAt: DateTime.now().toUtc(),
         revision: current.revision + 1,
       );
@@ -118,6 +140,7 @@ class DriftWalletRepository implements WalletRepository {
           )..where((account) => account.id.equals(accountId))).write(
             WalletAccountsCompanion(
               ownerName: Value(updated.ownerName),
+              currencyCode: Value(updated.currency.code),
               updatedAt: Value(updated.updatedAt),
               revision: Value(updated.revision),
             ),

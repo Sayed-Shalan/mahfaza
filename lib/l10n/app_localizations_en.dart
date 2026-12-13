@@ -92,6 +92,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSaved => 'Account holder updated';
 
   @override
+  String get currencyLockedHint =>
+      'Fixed after the first transaction, so past amounts keep their currency.';
+
+  @override
   String profileSaveFailed(String error) {
     return 'Could not save the account holder: $error';
   }

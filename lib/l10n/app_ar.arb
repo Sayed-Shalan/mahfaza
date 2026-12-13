@@ -28,6 +28,7 @@
   "editProfileTooltip": "تعديل صاحب الحساب",
   "save": "حفظ",
   "profileSaved": "تم تحديث بيانات صاحب الحساب",
+  "currencyLockedHint": "ثابتة بعد أول حركة، حتى تحتفظ المبالغ السابقة بعملتها.",
   "profileSaveFailed": "تعذّر حفظ بيانات صاحب الحساب: {error}",
 
   "profileConflictTitle": "تم تحديث بيانات الحساب من جهاز آخر",

@@ -47,6 +47,10 @@
   "editProfileTooltip": "Edit account holder",
   "save": "Save",
   "profileSaved": "Account holder updated",
+  "currencyLockedHint": "Fixed after the first transaction, so past amounts keep their currency.",
+  "@currencyLockedHint": {
+    "description": "Explains why the currency selector is disabled once the ledger has entries."
+  },
   "profileSaveFailed": "Could not save the account holder: {error}",
   "@profileSaveFailed": {
     "placeholders": {"error": {"type": "String"}}

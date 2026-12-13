@@ -248,6 +248,12 @@ abstract class AppLocalizations {
   /// **'Account holder updated'**
   String get profileSaved;
 
+  /// Explains why the currency selector is disabled once the ledger has entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed after the first transaction, so past amounts keep their currency.'**
+  String get currencyLockedHint;
+
   /// No description provided for @profileSaveFailed.
   ///
   /// In en, this message translates to:

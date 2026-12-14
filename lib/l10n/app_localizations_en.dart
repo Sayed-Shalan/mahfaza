@@ -120,6 +120,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync now';
 
   @override
+  String syncFailed(String error) {
+    return 'Sync did not finish: $error';
+  }
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

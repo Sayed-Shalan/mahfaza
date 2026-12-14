@@ -1,6 +1,8 @@
 import '../../../core/domain/result.dart';
+import '../../wallet/domain/ledger_entry.dart';
 import '../../wallet/domain/ledger_repository.dart';
 import 'sync_gateway.dart';
+import 'sync_metadata_store.dart';
 import 'sync_operation.dart';
 
 /// What one drain pass did.
@@ -33,6 +35,20 @@ final class SyncSummary {
       'retried: $retried, failed: $failed)';
 }
 
+/// What one pull pass did.
+final class PullSummary {
+  const PullSummary({required this.fetched, required this.inserted});
+
+  /// Entries the backend returned.
+  final int fetched;
+
+  /// Entries this device did not already have.
+  final int inserted;
+
+  @override
+  String toString() => 'PullSummary(fetched: $fetched, inserted: $inserted)';
+}
+
 /// Reads pending outbox operations in creation order.
 abstract interface class OutboxQueue {
   Future<List<SyncOperation>> pending();
@@ -53,14 +69,23 @@ class SyncEngine {
     required OutboxQueue queue,
     required SyncGateway gateway,
     required LedgerRepository ledger,
+    SyncMetadataStore? metadata,
     this.maxAttempts = 5,
   }) : _queue = queue,
        _gateway = gateway,
-       _ledger = ledger;
+       _ledger = ledger,
+       _metadata = metadata;
 
   final OutboxQueue _queue;
   final SyncGateway _gateway;
   final LedgerRepository _ledger;
+
+  /// Where the pull cursor lives. Without it a pull still works, it just asks
+  /// for everything each time and relies on the insert to drop duplicates.
+  final SyncMetadataStore? _metadata;
+
+  static String pullCursorKey(String accountId) =>
+      'ledgerPullCursor:$accountId';
 
   /// Attempts before an operation is declared poison. Five covers a day of
   /// hourly retries; beyond that the failure is not transient.
@@ -102,5 +127,56 @@ class SyncEngine {
       retried: retried,
       failed: failed,
     );
+  }
+
+  /// One pull pass: fetches entries the backend holds for [accountId] and
+  /// stores the ones this device is missing as synced.
+  ///
+  /// The cursor is the newest entry's timestamp, and the gateway is asked for
+  /// everything at or after it, so an entry written in the same instant as the
+  /// last one is fetched again rather than skipped. Re-fetching is free: the
+  /// insert ignores rows that already exist.
+  Future<Result<PullSummary>> pullOnce(String accountId) async {
+    final store = _metadata;
+    final since = store == null
+        ? null
+        : _parseInstant(await store.read(pullCursorKey(accountId)));
+
+    final fetched = await _gateway.fetchEntries(
+      accountId: accountId,
+      since: since,
+    );
+    final List<LedgerEntry> entries;
+    switch (fetched) {
+      case Ok(:final value):
+        entries = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+
+    final stored = await _ledger.upsertRemote(entries);
+    final int inserted;
+    switch (stored) {
+      case Ok(:final value):
+        inserted = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+
+    if (store != null && entries.isNotEmpty) {
+      final newest = entries
+          .map((entry) => entry.createdAt)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+      await store.write(
+        pullCursorKey(accountId),
+        newest.toUtc().toIso8601String(),
+      );
+    }
+    return Ok(PullSummary(fetched: entries.length, inserted: inserted));
+  }
+
+  static DateTime? _parseInstant(String? raw) {
+    if (raw == null) return null;
+    return DateTime.tryParse(raw)?.toUtc();
   }
 }

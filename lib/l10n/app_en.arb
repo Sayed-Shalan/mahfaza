@@ -71,6 +71,10 @@
     "placeholders": {"error": {"type": "String"}}
   },
   "syncNow": "Sync now",
+  "syncFailed": "Sync did not finish: {error}",
+  "@syncFailed": {
+    "placeholders": {"error": {"type": "String"}}
+  },
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

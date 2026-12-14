@@ -1,5 +1,6 @@
 import '../../../core/domain/failure.dart';
 import '../../../core/domain/result.dart';
+import '../../wallet/domain/ledger_entry.dart';
 import '../domain/sync_gateway.dart';
 import '../domain/sync_operation.dart';
 
@@ -23,6 +24,19 @@ class FakeSyncGateway implements SyncGateway {
   /// Keys the "backend" has accepted; drives idempotent replays.
   final Set<String> accepted = {};
 
+  /// Entries the "backend" holds for this account, as another device's writes
+  /// would appear. Tests seed this to exercise the pull side.
+  final List<LedgerEntry> remoteEntries = [];
+
+  /// The cursor the last pull asked for, so tests can assert it advances.
+  DateTime? lastSince;
+
+  void seedRemote(List<LedgerEntry> entries) {
+    remoteEntries
+      ..clear()
+      ..addAll(entries);
+  }
+
   @override
   Future<Result<void>> submit(SyncOperation operation) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
@@ -34,5 +48,22 @@ class FakeSyncGateway implements SyncGateway {
     }
     accepted.add(operation.idempotencyKey);
     return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<List<LedgerEntry>>> fetchEntries({
+    required String accountId,
+    DateTime? since,
+  }) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    if (rejectAll) {
+      return const Result.err(NetworkFailure('simulated backend rejection'));
+    }
+    lastSince = since;
+    final entries = remoteEntries
+        .where((entry) => entry.accountId == accountId)
+        .where((entry) => since == null || !entry.createdAt.isBefore(since))
+        .toList(growable: false);
+    return Result.ok(entries);
   }
 }

@@ -290,6 +290,12 @@ abstract class AppLocalizations {
   /// **'Sync now'**
   String get syncNow;
 
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync did not finish: {error}'**
+  String syncFailed(String error);
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

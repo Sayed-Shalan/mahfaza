@@ -17,6 +17,11 @@ abstract interface class LedgerRepository {
 
   Stream<List<LedgerEntry>> watchEntries(String accountId, {int limit = 50});
 
+  /// Stores entries that came from the backend as synced, skipping any this
+  /// device already has. Returns how many rows were actually inserted, so a
+  /// caller can tell "nothing new" from "pulled nothing".
+  Future<Result<int>> upsertRemote(List<LedgerEntry> entries);
+
   /// Marks the entry for [idempotencyKey] as accepted by the backend.
   Future<Result<void>> markSynced(String idempotencyKey);
 

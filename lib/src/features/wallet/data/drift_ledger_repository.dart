@@ -97,6 +97,58 @@ class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
+  Future<Result<int>> upsertRemote(List<LedgerEntry> entries) async {
+    if (entries.isEmpty) return const Result.ok(0);
+    try {
+      var inserted = 0;
+      await _db.transaction(() async {
+        for (final entry in entries) {
+          // insertOrIgnore covers both conflict paths: the same entry id, and
+          // the same idempotency key (a write of ours the backend accepted
+          // before we marked it synced). Either way the row already exists and
+          // the backend's copy must not overwrite what is on screen.
+          // Checked rather than inferred from the insert: an ignored insert
+          // still reports a row id, so counting its return value would count
+          // duplicates as new.
+          final existing =
+              await (_db.select(_db.ledgerEntries)
+                    ..where(
+                      (row) =>
+                          row.id.equals(entry.id) |
+                          row.idempotencyKey.equals(entry.idempotencyKey),
+                    )
+                    ..limit(1))
+                  .getSingleOrNull();
+          if (existing != null) continue;
+          await _db
+              .into(_db.ledgerEntries)
+              .insert(
+                LedgerEntriesCompanion.insert(
+                  id: entry.id,
+                  accountId: entry.accountId,
+                  kind: entry.kind.name,
+                  amountMinor: entry.amount.minorAmount,
+                  currencyCode: entry.amount.currency.code,
+                  status: SyncStatus.synced.name,
+                  idempotencyKey: entry.idempotencyKey,
+                  counterparty: Value(entry.counterparty),
+                  note: Value(entry.note),
+                  createdAt: entry.createdAt,
+                  updatedAt: entry.updatedAt,
+                ),
+                // Belt and braces: a concurrent pull can still race the check.
+                mode: InsertMode.insertOrIgnore,
+              );
+          inserted++;
+        }
+      });
+      return Result.ok(inserted);
+    } on Exception catch (error) {
+      return Result.err(StorageFailure(error.toString()));
+    }
+  }
+
+  @override
   Future<Result<void>> markSynced(String idempotencyKey) {
     return _setStatus(idempotencyKey, SyncStatus.synced);
   }

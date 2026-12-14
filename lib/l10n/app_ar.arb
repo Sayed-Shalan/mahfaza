@@ -36,6 +36,7 @@
   "dismiss": "إغلاق",
   "profileSyncFailed": "تعذّرت مطابقة بيانات الحساب: {error}",
   "syncNow": "زامن الآن",
+  "syncFailed": "لم تكتمل المزامنة: {error}",
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

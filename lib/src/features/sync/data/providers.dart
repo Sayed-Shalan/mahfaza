@@ -30,6 +30,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     queue: ref.watch(outboxQueueProvider),
     gateway: ref.watch(syncGatewayProvider),
     ledger: ref.watch(ledgerRepositoryProvider),
+    metadata: ref.watch(syncMetadataStoreProvider),
   );
 });
 

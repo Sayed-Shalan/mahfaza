@@ -55,7 +55,7 @@ class _WalletHome extends ConsumerWidget {
         actions: [
           const _LanguageMenu(),
           _ProfileAction(account: account),
-          const _SyncAction(),
+          _SyncAction(account: account),
         ],
       ),
       body: ListView(
@@ -286,7 +286,9 @@ enum _LanguageChoice { system, english, arabic }
 /// list's pending chips flip as entries are acknowledged, because every
 /// read on this screen is stream-driven.
 class _SyncAction extends ConsumerWidget {
-  const _SyncAction();
+  const _SyncAction({required this.account});
+
+  final WalletAccount account;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -295,7 +297,11 @@ class _SyncAction extends ConsumerWidget {
       icon: const Icon(Icons.sync),
       tooltip: l10n.syncNow,
       onPressed: () async {
-        final summary = await ref.read(syncEngineProvider).syncOnce();
+        final engine = ref.read(syncEngineProvider);
+        final summary = await engine.syncOnce();
+        // The push answers "did my writes land?"; the pull answers "what
+        // happened while this device was offline?". Both run on one tap.
+        final pulled = await engine.pullOnce(account.id);
         // The profile is a single mutable record, not an outbox entry, so it
         // is reconciled separately: read the server's copy, compare both
         // sides with the last agreed version, then write.
@@ -304,7 +310,7 @@ class _SyncAction extends ConsumerWidget {
             .reconcile();
         if (!context.mounted) return;
         final messenger = ScaffoldMessenger.of(context);
-        final failure = reconciliation.failureOrNull;
+        final failure = reconciliation.failureOrNull ?? pulled.failureOrNull;
         if (failure != null) {
           messenger.showSnackBar(
             SnackBar(content: Text(l10n.profileSyncFailed(failure.message))),
@@ -314,7 +320,7 @@ class _SyncAction extends ConsumerWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              summary.processed == 0
+              summary.processed == 0 && (pulled.valueOrNull?.inserted ?? 0) == 0
                   ? l10n.everythingSynced
                   : l10n.syncSummary(
                       summary.synced,

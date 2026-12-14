@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahfaza/src/features/sync/data/drift_outbox_queue.dart';
+import 'package:mahfaza/src/core/domain/currency.dart';
+import 'package:mahfaza/src/core/domain/money.dart';
+import 'package:mahfaza/src/features/sync/data/drift_sync_metadata_store.dart';
 import 'package:mahfaza/src/features/sync/data/fake_sync_gateway.dart';
 import 'package:mahfaza/src/features/sync/domain/sync_engine.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
@@ -150,5 +153,133 @@ void main() {
   test('an empty queue is a no-op', () async {
     final summary = await engineWith(FakeSyncGateway()).syncOnce();
     expect(summary.processed, 0);
+  });
+
+  group('pull', () {
+    LedgerEntry remoteEntry({
+      required String id,
+      required String key,
+      required int amountMinor,
+      required LedgerKind kind,
+      required DateTime createdAt,
+      String? counterparty,
+    }) {
+      return LedgerEntry(
+        id: id,
+        accountId: accountId,
+        kind: kind,
+        amount: Money(amountMinor, Currency.egp),
+        status: SyncStatus.synced,
+        idempotencyKey: key,
+        createdAt: createdAt,
+        updatedAt: createdAt,
+        counterparty: counterparty,
+      );
+    }
+
+    SyncEngine pullEngineWith(FakeSyncGateway gateway) {
+      return SyncEngine(
+        queue: queue,
+        gateway: gateway,
+        ledger: ledger,
+        metadata: DriftSyncMetadataStore(db),
+      );
+    }
+
+    test('stores entries another device wrote and marks them synced', () async {
+      final gateway = FakeSyncGateway()
+        ..seedRemote([
+          remoteEntry(
+            id: 'remote-1',
+            key: 'key-1',
+            amountMinor: 25000,
+            kind: LedgerKind.transferIn,
+            createdAt: DateTime.utc(2026, 12, 14, 8),
+            counterparty: 'Karim',
+          ),
+        ]);
+
+      final result = await pullEngineWith(gateway).pullOnce(accountId);
+
+      expect(result.valueOrNull?.fetched, 1);
+      expect(result.valueOrNull?.inserted, 1);
+      final entries = await ledger.watchEntries(accountId).first;
+      expect(entries.single.id, 'remote-1');
+      expect(entries.single.status, SyncStatus.synced);
+      // The balance now includes money that arrived while offline.
+      expect((await wallets.watchBalance(accountId).first).minorAmount, 25000);
+    });
+
+    test('a second pull inserts nothing and keeps the cursor moving', () async {
+      final gateway = FakeSyncGateway()
+        ..seedRemote([
+          remoteEntry(
+            id: 'remote-1',
+            key: 'key-1',
+            amountMinor: 10000,
+            kind: LedgerKind.topUp,
+            createdAt: DateTime.utc(2026, 12, 14, 8),
+          ),
+        ]);
+      final engine = pullEngineWith(gateway);
+
+      await engine.pullOnce(accountId);
+      final second = await engine.pullOnce(accountId);
+
+      // The boundary entry is fetched again rather than risk skipping one
+      // written in the same instant, and the insert drops it.
+      expect(second.valueOrNull?.fetched, 1);
+      expect(second.valueOrNull?.inserted, 0);
+      expect(gateway.lastSince, DateTime.utc(2026, 12, 14, 8));
+      expect((await ledger.watchEntries(accountId).first), hasLength(1));
+      expect((await wallets.watchBalance(accountId).first).minorAmount, 10000);
+    });
+
+    test(
+      'a pulled entry never overwrites a row this device already has',
+      () async {
+        final local = (await ledger.record(
+          accountId: accountId,
+          kind: LedgerKind.transferOut,
+          amountMinor: 15000,
+          counterparty: 'Mona',
+        )).valueOrNull!;
+        final gateway = FakeSyncGateway()
+          ..seedRemote([
+            remoteEntry(
+              id: 'remote-conflict',
+              key: local.idempotencyKey,
+              amountMinor: 99000,
+              kind: LedgerKind.transferOut,
+              createdAt: local.createdAt,
+            ),
+          ]);
+
+        final result = await pullEngineWith(gateway).pullOnce(accountId);
+
+        expect(result.valueOrNull?.inserted, 0);
+        final entries = await ledger.watchEntries(accountId).first;
+        expect(entries, hasLength(1));
+        expect(entries.single.amount.minorAmount, 15000);
+      },
+    );
+
+    test('a failing pull leaves the ledger untouched', () async {
+      final gateway = FakeSyncGateway(rejectAll: true)
+        ..seedRemote([
+          remoteEntry(
+            id: 'remote-1',
+            key: 'key-1',
+            amountMinor: 10000,
+            kind: LedgerKind.topUp,
+            createdAt: DateTime.utc(2026, 12, 14, 8),
+          ),
+        ]);
+
+      final result = await pullEngineWith(gateway).pullOnce(accountId);
+
+      expect(result.isErr, isTrue);
+      expect(await ledger.watchEntries(accountId).first, isEmpty);
+    });
   });
 }

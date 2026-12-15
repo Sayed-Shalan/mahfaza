@@ -97,10 +97,13 @@ class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
-  Future<Result<int>> upsertRemote(List<LedgerEntry> entries) async {
-    if (entries.isEmpty) return const Result.ok(0);
+  Future<Result<RemoteUpsert>> upsertRemote(List<LedgerEntry> entries) async {
+    if (entries.isEmpty) {
+      return const Result.ok(RemoteUpsert(inserted: 0, reconciled: 0));
+    }
     try {
       var inserted = 0;
+      var reconciled = 0;
       await _db.transaction(() async {
         for (final entry in entries) {
           // insertOrIgnore covers both conflict paths: the same entry id, and
@@ -119,7 +122,28 @@ class DriftLedgerRepository implements LedgerRepository {
                     )
                     ..limit(1))
                   .getSingleOrNull();
-          if (existing != null) continue;
+          if (existing != null) {
+            // The backend holds this write, so our copy is no longer pending:
+            // it landed while this device was offline. The local row keeps its
+            // own content, and the outbox row that would re-send it is dropped
+            // because there is nothing left to send.
+            if (existing.status != SyncStatus.synced.name) {
+              await (_db.update(
+                _db.ledgerEntries,
+              )..where((row) => row.id.equals(existing.id))).write(
+                LedgerEntriesCompanion(
+                  status: Value(SyncStatus.synced.name),
+                  updatedAt: Value(DateTime.now().toUtc()),
+                ),
+              );
+              await (_db.delete(_db.outboxOperations)..where(
+                    (row) => row.idempotencyKey.equals(existing.idempotencyKey),
+                  ))
+                  .go();
+              reconciled++;
+            }
+            continue;
+          }
           await _db
               .into(_db.ledgerEntries)
               .insert(
@@ -142,7 +166,9 @@ class DriftLedgerRepository implements LedgerRepository {
           inserted++;
         }
       });
-      return Result.ok(inserted);
+      return Result.ok(
+        RemoteUpsert(inserted: inserted, reconciled: reconciled),
+      );
     } on Exception catch (error) {
       return Result.err(StorageFailure(error.toString()));
     }

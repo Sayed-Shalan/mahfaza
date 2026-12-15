@@ -257,12 +257,43 @@ void main() {
 
         final result = await pullEngineWith(gateway).pullOnce(accountId);
 
+        // Nothing new to insert, but the write the backend holds is no longer
+        // pending: it landed while this device was offline.
         expect(result.valueOrNull?.inserted, 0);
+        expect(result.valueOrNull?.reconciled, 1);
         final entries = await ledger.watchEntries(accountId).first;
         expect(entries, hasLength(1));
         expect(entries.single.amount.minorAmount, 15000);
+        expect(entries.single.status, SyncStatus.synced);
+        // The outbox row that would re-send it is gone.
+        expect(await queue.pending(), isEmpty);
       },
     );
+
+    test('an entry this device already synced is left alone', () async {
+      final local = (await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.topUp,
+        amountMinor: 5000,
+      )).valueOrNull!;
+      await ledger.markSynced(local.idempotencyKey);
+      final gateway = FakeSyncGateway()
+        ..seedRemote([
+          remoteEntry(
+            id: 'remote-copy',
+            key: local.idempotencyKey,
+            amountMinor: 5000,
+            kind: LedgerKind.topUp,
+            createdAt: local.createdAt,
+          ),
+        ]);
+
+      final result = await pullEngineWith(gateway).pullOnce(accountId);
+
+      expect(result.valueOrNull?.inserted, 0);
+      expect(result.valueOrNull?.reconciled, 0);
+      expect(await ledger.watchEntries(accountId).first, hasLength(1));
+    });
 
     test('a failing pull leaves the ledger untouched', () async {
       final gateway = FakeSyncGateway(rejectAll: true)

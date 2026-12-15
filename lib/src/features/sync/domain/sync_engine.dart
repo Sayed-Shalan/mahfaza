@@ -37,7 +37,11 @@ final class SyncSummary {
 
 /// What one pull pass did.
 final class PullSummary {
-  const PullSummary({required this.fetched, required this.inserted});
+  const PullSummary({
+    required this.fetched,
+    required this.inserted,
+    this.reconciled = 0,
+  });
 
   /// Entries the backend returned.
   final int fetched;
@@ -45,8 +49,13 @@ final class PullSummary {
   /// Entries this device did not already have.
   final int inserted;
 
+  /// Pending local writes the backend already held, now marked synced.
+  final int reconciled;
+
   @override
-  String toString() => 'PullSummary(fetched: $fetched, inserted: $inserted)';
+  String toString() =>
+      'PullSummary(fetched: $fetched, inserted: $inserted, '
+      'reconciled: $reconciled)';
 }
 
 /// Reads pending outbox operations in creation order.
@@ -155,10 +164,10 @@ class SyncEngine {
     }
 
     final stored = await _ledger.upsertRemote(entries);
-    final int inserted;
+    final RemoteUpsert upserted;
     switch (stored) {
       case Ok(:final value):
-        inserted = value;
+        upserted = value;
       case Err(:final failure):
         return Err(failure);
     }
@@ -172,7 +181,13 @@ class SyncEngine {
         newest.toUtc().toIso8601String(),
       );
     }
-    return Ok(PullSummary(fetched: entries.length, inserted: inserted));
+    return Ok(
+      PullSummary(
+        fetched: entries.length,
+        inserted: upserted.inserted,
+        reconciled: upserted.reconciled,
+      ),
+    );
   }
 
   static DateTime? _parseInstant(String? raw) {

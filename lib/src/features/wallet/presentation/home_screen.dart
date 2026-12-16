@@ -5,6 +5,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../core/domain/money.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../sync/data/providers.dart';
+import '../../sync/presentation/sync_controller.dart';
+import '../../sync/presentation/sync_on_resume.dart';
 import '../domain/ledger_entry.dart';
 import '../domain/wallet_account.dart';
 import 'account_setup_screen.dart';
@@ -34,7 +36,10 @@ class HomeScreen extends ConsumerWidget {
           Scaffold(body: Center(child: Text(l10n.walletLoadError('$error')))),
       data: (value) => value == null
           ? const AccountSetupScreen()
-          : _WalletHome(account: value),
+          : SyncOnResume(
+              accountId: value.id,
+              child: _WalletHome(account: value),
+            ),
     );
   }
 }
@@ -297,20 +302,14 @@ class _SyncAction extends ConsumerWidget {
       icon: const Icon(Icons.sync),
       tooltip: l10n.syncNow,
       onPressed: () async {
-        final engine = ref.read(syncEngineProvider);
-        final summary = await engine.syncOnce();
-        // The push answers "did my writes land?"; the pull answers "what
-        // happened while this device was offline?". Both run on one tap.
-        final pulled = await engine.pullOnce(account.id);
-        // The profile is a single mutable record, not an outbox entry, so it
-        // is reconciled separately: read the server's copy, compare both
-        // sides with the last agreed version, then write.
-        final reconciliation = await ref
-            .read(profileSyncServiceProvider)
-            .reconcile();
-        if (!context.mounted) return;
+        // The controller owns the order (drain, pull, reconcile) and refuses
+        // to overlap, so the button and the resume observer share one path.
+        final run = await ref
+            .read(syncControllerProvider.notifier)
+            .run(account.id);
+        if (!context.mounted || run == null) return;
         final messenger = ScaffoldMessenger.of(context);
-        final failure = reconciliation.failureOrNull ?? pulled.failureOrNull;
+        final failure = run.failure;
         if (failure != null) {
           messenger.showSnackBar(
             SnackBar(content: Text(l10n.profileSyncFailed(failure.message))),
@@ -320,12 +319,12 @@ class _SyncAction extends ConsumerWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              summary.processed == 0 && (pulled.valueOrNull?.inserted ?? 0) == 0
+              run.hadNothingToDo
                   ? l10n.everythingSynced
                   : l10n.syncSummary(
-                      summary.synced,
-                      summary.retried,
-                      summary.failed,
+                      run.pushed.synced,
+                      run.pushed.retried,
+                      run.pushed.failed,
                     ),
             ),
           ),

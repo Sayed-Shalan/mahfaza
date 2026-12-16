@@ -116,6 +116,47 @@ void main() {
     });
   });
 
+  testWidgets('syncs when the app comes back to the foreground', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.topUp,
+        amountMinor: 5000,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Pending'), findsOneWidget);
+
+      // Leaving and returning is the moment a wallet catches up.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+
+      expect(find.text('Pending'), findsNothing);
+      expect(find.text('Synced'), findsNothing);
+      expect(find.text('+EGP 50.00'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

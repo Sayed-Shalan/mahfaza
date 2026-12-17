@@ -344,6 +344,24 @@ abstract class AppLocalizations {
   /// **'Failed'**
   String get statusFailed;
 
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @retryQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued for another attempt'**
+  String get retryQueued;
+
+  /// No description provided for @retryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not queue another attempt'**
+  String get retryFailed;
+
   /// No description provided for @sendMoneyTitle.
   ///
   /// In en, this message translates to:

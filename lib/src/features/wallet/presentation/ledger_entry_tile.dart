@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../data/providers.dart';
 import '../../../core/format/app_date_format.dart';
 import '../domain/ledger_entry.dart';
 import 'money_format.dart';
@@ -13,7 +15,7 @@ import 'money_format.dart';
 /// wide amount (a four-figure top-up) squeezes the date until it wraps inside
 /// itself, which strands the year under the month and reads as a broken date
 /// in Arabic. A line of its own cannot be squeezed.
-class LedgerEntryTile extends StatelessWidget {
+class LedgerEntryTile extends ConsumerWidget {
   const LedgerEntryTile({super.key, required this.entry});
 
   final LedgerEntry entry;
@@ -23,7 +25,7 @@ class LedgerEntryTile extends StatelessWidget {
   static const double _textInset = 56;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final theme = Theme.of(context);
@@ -70,6 +72,8 @@ class LedgerEntryTile extends StatelessWidget {
                   ),
                   if (entry.status != SyncStatus.synced)
                     _StatusChip(status: entry.status),
+                  if (entry.status == SyncStatus.failed)
+                    _RetryButton(idempotencyKey: entry.idempotencyKey),
                 ],
               ),
             ],
@@ -104,6 +108,41 @@ class LedgerEntryTile extends StatelessWidget {
     LedgerKind.transferIn => l10n.kindReceived,
     LedgerKind.adjustment => l10n.kindAdjustment,
   };
+}
+
+/// Retries an entry the backend kept rejecting.
+///
+/// The retry keeps the original idempotency key, so a request that did reach
+/// the backend before failing is replayed rather than repeated: the citizen
+/// gets another attempt without risking a second transfer.
+class _RetryButton extends ConsumerWidget {
+  const _RetryButton({required this.idempotencyKey});
+
+  final String idempotencyKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return TextButton(
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(48, 32),
+      ),
+      onPressed: () async {
+        final result = await ref
+            .read(ledgerRepositoryProvider)
+            .retryFailed(idempotencyKey);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.isOk ? l10n.retryQueued : l10n.retryFailed),
+          ),
+        );
+      },
+      child: Text(l10n.retry),
+    );
+  }
 }
 
 /// Honest sync state: an offline-first wallet must never pretend a pending

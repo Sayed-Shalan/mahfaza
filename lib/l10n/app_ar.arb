@@ -46,6 +46,9 @@
   "kindAdjustment": "تسوية",
   "statusPending": "قيد الانتظار",
   "statusFailed": "فشل",
+  "retry": "إعادة المحاولة",
+  "retryQueued": "تمت الجدولة لمحاولة أخرى",
+  "retryFailed": "تعذّرت جدولة محاولة أخرى",
 
   "sendMoneyTitle": "أرسل أموالًا",
   "availableBalance": "المتاح: {balance}",

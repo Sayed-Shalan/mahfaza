@@ -151,6 +151,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusFailed => 'فشل';
 
   @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get retryQueued => 'تمت الجدولة لمحاولة أخرى';
+
+  @override
+  String get retryFailed => 'تعذّرت جدولة محاولة أخرى';
+
+  @override
   String get sendMoneyTitle => 'أرسل أموالًا';
 
   @override

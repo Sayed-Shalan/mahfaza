@@ -41,6 +41,14 @@ abstract interface class LedgerRepository {
   /// finished transfer as unfinished forever.
   Future<Result<RemoteUpsert>> upsertRemote(List<LedgerEntry> entries);
 
+  /// Puts a failed entry back in the queue for another attempt.
+  ///
+  /// The retry reuses the entry's idempotency key, which is what makes it safe:
+  /// if the original request did reach the backend before it failed, the
+  /// resubmission is an idempotent replay rather than a second transfer. Only
+  /// a failed entry can be retried; anything else is already on its way.
+  Future<Result<void>> retryFailed(String idempotencyKey);
+
   /// Marks the entry for [idempotencyKey] as accepted by the backend.
   Future<Result<void>> markSynced(String idempotencyKey);
 

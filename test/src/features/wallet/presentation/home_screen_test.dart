@@ -116,6 +116,48 @@ void main() {
     });
   });
 
+  testWidgets('a failed entry can be retried from the list', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final recorded = await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 1500,
+        counterparty: 'Mona',
+      );
+      await ledger.markFailed(
+        recorded.valueOrNull!.idempotencyKey,
+        'server rejected',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Failed'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await settle(tester);
+
+      expect(find.text('Queued for another attempt'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Failed'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('syncs when the app comes back to the foreground', (
     tester,
   ) async {

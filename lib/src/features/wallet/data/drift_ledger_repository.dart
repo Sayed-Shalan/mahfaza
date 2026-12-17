@@ -175,6 +175,64 @@ class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
+  Future<Result<void>> retryFailed(String idempotencyKey) async {
+    try {
+      final entry =
+          await (_db.select(_db.ledgerEntries)
+                ..where((row) => row.idempotencyKey.equals(idempotencyKey)))
+              .getSingleOrNull();
+      if (entry == null) {
+        return const Result.err(StorageFailure('No ledger entry to retry'));
+      }
+      if (entry.status != SyncStatus.failed.name) {
+        return const Result.err(
+          ValidationFailure('Only a failed entry can be retried'),
+        );
+      }
+      final now = DateTime.now().toUtc();
+      await _db.transaction(() async {
+        await (_db.update(
+          _db.ledgerEntries,
+        )..where((row) => row.id.equals(entry.id))).write(
+          LedgerEntriesCompanion(
+            status: Value(SyncStatus.pending.name),
+            updatedAt: Value(now),
+          ),
+        );
+        final queued =
+            await (_db.select(_db.outboxOperations)
+                  ..where((row) => row.idempotencyKey.equals(idempotencyKey)))
+                .getSingleOrNull();
+        if (queued == null) {
+          await _db
+              .into(_db.outboxOperations)
+              .insert(
+                OutboxOperationsCompanion.insert(
+                  id: _uuid.v4(),
+                  idempotencyKey: idempotencyKey,
+                  operationType: 'recordLedgerEntry',
+                  payloadJson: jsonEncode({
+                    'entryId': entry.id,
+                    'accountId': entry.accountId,
+                    'kind': entry.kind,
+                    'amountMinor': entry.amountMinor,
+                    'currencyCode': entry.currencyCode,
+                    if (entry.counterparty != null)
+                      'counterparty': entry.counterparty,
+                    if (entry.note != null) 'note': entry.note,
+                  }),
+                  createdAt: now,
+                ),
+              );
+        }
+      });
+      return const Result.ok(null);
+    } on Exception catch (error) {
+      return Result.err(StorageFailure(error.toString()));
+    }
+  }
+
+  @override
   Future<Result<void>> markSynced(String idempotencyKey) {
     return _setStatus(idempotencyKey, SyncStatus.synced);
   }

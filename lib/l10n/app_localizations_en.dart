@@ -151,6 +151,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusFailed => 'Failed';
 
   @override
+  String get retry => 'Retry';
+
+  @override
+  String get retryQueued => 'Queued for another attempt';
+
+  @override
+  String get retryFailed => 'Could not queue another attempt';
+
+  @override
   String get sendMoneyTitle => 'Send money';
 
   @override

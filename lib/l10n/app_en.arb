@@ -91,6 +91,9 @@
   "kindAdjustment": "Adjustment",
   "statusPending": "Pending",
   "statusFailed": "Failed",
+  "retry": "Retry",
+  "retryQueued": "Queued for another attempt",
+  "retryFailed": "Could not queue another attempt",
 
   "sendMoneyTitle": "Send money",
   "availableBalance": "Available: {balance}",

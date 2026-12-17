@@ -5,6 +5,7 @@ import 'package:mahfaza/src/core/domain/failure.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
+import 'package:mahfaza/src/features/sync/data/drift_outbox_queue.dart';
 import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
 
 void main() {
@@ -153,6 +154,72 @@ void main() {
 
     test('marking an unknown key is a StorageFailure', () async {
       final result = await ledger.markSynced('no-such-key');
+      expect(result.failureOrNull, isA<StorageFailure>());
+    });
+  });
+
+  group('retryFailed', () {
+    test('a failed entry goes back to pending and is queued again', () async {
+      final id = await createAccount();
+      final recorded = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+        counterparty: 'Mona',
+      );
+      final key = recorded.valueOrNull!.idempotencyKey;
+      await ledger.markFailed(key, 'server rejected');
+      // The engine removes the outbox row when an operation goes poison.
+      await DriftOutboxQueue(
+        db,
+      ).remove((await DriftOutboxQueue(db).pending()).single.id);
+
+      final result = await ledger.retryFailed(key);
+
+      expect(result.isOk, isTrue);
+      final entry = (await ledger.watchEntries(id).first).single;
+      expect(entry.status, SyncStatus.pending);
+      final queued = await DriftOutboxQueue(db).pending();
+      expect(queued, hasLength(1));
+      expect(queued.single.idempotencyKey, key);
+      expect(queued.single.attempts, 0);
+    });
+
+    test('the retry keeps the original idempotency key', () async {
+      final id = await createAccount();
+      final recorded = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 1000,
+      );
+      final key = recorded.valueOrNull!.idempotencyKey;
+      await ledger.markFailed(key, 'server rejected');
+
+      await ledger.retryFailed(key);
+
+      // Same key means a request that did land is replayed, not repeated.
+      final entry = (await ledger.watchEntries(id).first).single;
+      expect(entry.idempotencyKey, key);
+      expect(entry.amount.minorAmount, 1000);
+    });
+
+    test('an entry that is not failed cannot be retried', () async {
+      final id = await createAccount();
+      final recorded = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 1000,
+      );
+
+      final result = await ledger.retryFailed(
+        recorded.valueOrNull!.idempotencyKey,
+      );
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+    });
+
+    test('an unknown key is a StorageFailure', () async {
+      final result = await ledger.retryFailed('no-such-key');
       expect(result.failureOrNull, isA<StorageFailure>());
     });
   });

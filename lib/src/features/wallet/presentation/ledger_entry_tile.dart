@@ -74,6 +74,18 @@ class LedgerEntryTile extends ConsumerWidget {
                     _StatusChip(status: entry.status),
                   if (entry.status == SyncStatus.failed)
                     _RetryButton(idempotencyKey: entry.idempotencyKey),
+                  if (entry.status == SyncStatus.failed &&
+                      entry.failureReason != null)
+                    SizedBox(
+                      width: 160,
+                      child: Text(
+                        entry.failureReason!,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ],

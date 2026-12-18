@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
@@ -91,12 +92,32 @@ void main() {
           ),
         );
     expect(await db.select(db.syncConflicts).get(), hasLength(1));
+
+    // The failure reason column arrived in v3 and starts empty for old rows.
+    await db
+        .into(db.ledgerEntries)
+        .insert(
+          LedgerEntriesCompanion.insert(
+            id: 'entry-1',
+            accountId: 'account-1',
+            kind: 'topUp',
+            amountMinor: 100,
+            currencyCode: 'EGP',
+            status: 'failed',
+            idempotencyKey: 'key-1',
+            createdAt: createdAt,
+            updatedAt: createdAt,
+            failureReason: const Value('server rejected'),
+          ),
+        );
+    final entry = await db.select(db.ledgerEntries).getSingle();
+    expect(entry.failureReason, 'server rejected');
   });
 
-  test('a fresh database starts at schema version 2', () async {
+  test('a fresh database starts at schema version 3', () async {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
     await db
         .into(db.walletAccounts)
         .insert(

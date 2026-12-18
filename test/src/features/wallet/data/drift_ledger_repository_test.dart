@@ -152,6 +152,58 @@ void main() {
       expect(entries.single.status, SyncStatus.failed);
     });
 
+    test('markFailed keeps the reason on the entry', () async {
+      final id = await createAccount();
+      final recorded = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 900,
+      );
+
+      await ledger.markFailed(
+        recorded.valueOrNull!.idempotencyKey,
+        'insufficient funds at the backend',
+      );
+
+      final entry = (await ledger.watchEntries(id).first).single;
+      expect(entry.status, SyncStatus.failed);
+      expect(entry.failureReason, 'insufficient funds at the backend');
+    });
+
+    test('a later success clears the stored reason', () async {
+      final id = await createAccount();
+      final recorded = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 900,
+      );
+      final key = recorded.valueOrNull!.idempotencyKey;
+      await ledger.markFailed(key, 'transient');
+
+      await ledger.markSynced(key);
+
+      final entry = (await ledger.watchEntries(id).first).single;
+      expect(entry.status, SyncStatus.synced);
+      expect(entry.failureReason, isNull);
+    });
+
+    test('a retry clears the stored reason', () async {
+      final id = await createAccount();
+      final recorded = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 900,
+      );
+      final key = recorded.valueOrNull!.idempotencyKey;
+      await ledger.markFailed(key, 'transient');
+
+      await ledger.retryFailed(key);
+
+      final entry = (await ledger.watchEntries(id).first).single;
+      expect(entry.status, SyncStatus.pending);
+      expect(entry.failureReason, isNull);
+    });
+
     test('marking an unknown key is a StorageFailure', () async {
       final result = await ledger.markSynced('no-such-key');
       expect(result.failureOrNull, isA<StorageFailure>());

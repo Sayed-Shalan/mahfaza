@@ -197,6 +197,7 @@ class DriftLedgerRepository implements LedgerRepository {
           LedgerEntriesCompanion(
             status: Value(SyncStatus.pending.name),
             updatedAt: Value(now),
+            failureReason: const Value(null),
           ),
         );
         final queued =
@@ -239,10 +240,14 @@ class DriftLedgerRepository implements LedgerRepository {
 
   @override
   Future<Result<void>> markFailed(String idempotencyKey, String reason) {
-    return _setStatus(idempotencyKey, SyncStatus.failed);
+    return _setStatus(idempotencyKey, SyncStatus.failed, reason: reason);
   }
 
-  Future<Result<void>> _setStatus(String key, SyncStatus status) async {
+  Future<Result<void>> _setStatus(
+    String key,
+    SyncStatus status, {
+    String? reason,
+  }) async {
     try {
       final updated =
           await (_db.update(
@@ -251,6 +256,9 @@ class DriftLedgerRepository implements LedgerRepository {
             LedgerEntriesCompanion(
               status: Value(status.name),
               updatedAt: Value(DateTime.now().toUtc()),
+              // A retry that succeeds clears the old reason; a failure records
+              // the new one.
+              failureReason: Value(status == SyncStatus.failed ? reason : null),
             ),
           );
       if (updated == 0) {

@@ -20,6 +20,7 @@ final class LedgerEntry {
     required this.updatedAt,
     this.counterparty,
     this.note,
+    this.failureReason,
   });
 
   final String id;
@@ -37,13 +38,21 @@ final class LedgerEntry {
   final String? counterparty;
   final String? note;
 
+  /// The backend's rejection reason, kept while the entry is failed so the
+  /// owner can see why instead of only that it did.
+  final String? failureReason;
+
   /// Signed effect on the account balance: outgoing transfers subtract.
   Money get signedAmount => switch (kind) {
     LedgerKind.transferOut => -amount,
     _ => amount,
   };
 
-  LedgerEntry copyWith({SyncStatus? status, DateTime? updatedAt}) {
+  LedgerEntry copyWith({
+    SyncStatus? status,
+    DateTime? updatedAt,
+    String? failureReason,
+  }) {
     return LedgerEntry(
       id: id,
       accountId: accountId,
@@ -55,6 +64,7 @@ final class LedgerEntry {
       updatedAt: updatedAt ?? this.updatedAt,
       counterparty: counterparty,
       note: note,
+      failureReason: failureReason ?? this.failureReason,
     );
   }
 
@@ -70,7 +80,8 @@ final class LedgerEntry {
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.counterparty == counterparty &&
-      other.note == note;
+      other.note == note &&
+      other.failureReason == failureReason;
 
   @override
   int get hashCode => Object.hash(
@@ -84,5 +95,6 @@ final class LedgerEntry {
     updatedAt,
     counterparty,
     note,
+    failureReason,
   );
 }

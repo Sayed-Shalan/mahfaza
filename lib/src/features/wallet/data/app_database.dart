@@ -25,7 +25,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -43,6 +43,10 @@ class AppDatabase extends _$AppDatabase {
             'UPDATE wallet_accounts SET updated_at = created_at, revision = 1',
           );
           await migrator.createTable(syncConflicts);
+        }
+        if (from < 3) {
+          // The rejection reason now outlives the outbox row that carried it.
+          await migrator.addColumn(ledgerEntries, ledgerEntries.failureReason);
         }
       },
       // Every schema bump adds a step above and a migration test under

@@ -41,6 +41,7 @@ extension LedgerEntryRowMapper on LedgerEntryRow {
       idempotencyKey: idempotencyKey,
       counterparty: counterparty,
       note: note,
+      failureReason: failureReason,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

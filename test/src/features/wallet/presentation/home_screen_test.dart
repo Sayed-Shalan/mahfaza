@@ -144,6 +144,8 @@ void main() {
       );
       await settle(tester);
       expect(find.text('Failed'), findsOneWidget);
+      // The reason the backend gave is on the row, not just the word failed.
+      expect(find.text('server rejected'), findsOneWidget);
 
       await tester.tap(find.text('Retry'));
       await settle(tester);

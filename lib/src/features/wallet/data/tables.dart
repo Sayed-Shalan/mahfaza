@@ -32,6 +32,12 @@ class LedgerEntries extends Table {
   IntColumn get amountMinor => integer()();
   TextColumn get currencyCode => text()();
   TextColumn get status => text()();
+
+  /// Why the backend rejected this entry, when it did. Kept on the entry
+  /// because the outbox row that carried it is deleted when the entry is
+  /// declared poison, and "failed" with no reason tells the owner nothing.
+  TextColumn get failureReason => text().nullable()();
+
   TextColumn get idempotencyKey => text().unique()();
   TextColumn get counterparty => text().nullable()();
   TextColumn get note => text().nullable()();

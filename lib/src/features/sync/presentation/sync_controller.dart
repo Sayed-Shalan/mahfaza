@@ -38,14 +38,26 @@ class SyncController extends Notifier<bool> {
       final pushed = await engine.syncOnce();
       final pulled = await engine.pullOnce(accountId);
       final profile = await ref.read(profileSyncServiceProvider).reconcile();
+      final failure = pulled.failureOrNull ?? profile.failureOrNull;
+      if (failure == null) {
+        // Freshness means "the last pass finished", not "the last pass had
+        // something to send": a quiet pass still reached the backend, and the
+        // screen would otherwise claim the wallet was never synced.
+        await ref
+            .read(outboxQueueProvider)
+            .recordLastSync(DateTime.now().toUtc());
+      }
       return SyncRun(
         pushed: pushed,
         pulled:
             pulled.valueOrNull ?? const PullSummary(fetched: 0, inserted: 0),
-        failure: pulled.failureOrNull ?? profile.failureOrNull,
+        failure: failure,
       );
     } finally {
       state = false;
+      // The freshness line on the home screen reads the stored timestamp, so
+      // it has to re-read it after the pass that just wrote it.
+      ref.invalidate(lastSyncAtProvider);
     }
   }
 }

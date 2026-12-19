@@ -62,3 +62,9 @@ final profileSyncServiceProvider = Provider<ProfileSyncService>((ref) {
     conflicts: ref.watch(conflictRepositoryProvider),
   );
 });
+
+/// When the outbox last drained successfully, for the home screen's freshness
+/// line. The sync controller invalidates it after each run.
+final lastSyncAtProvider = FutureProvider<DateTime?>((ref) {
+  return ref.watch(outboxQueueProvider).lastSync();
+});

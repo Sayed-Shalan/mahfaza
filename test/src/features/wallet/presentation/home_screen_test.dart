@@ -116,6 +116,32 @@ void main() {
     });
   });
 
+  testWidgets('says when the wallet last synced', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      await wallets.createAccount(ownerName: 'Sayed', currencyCode: 'EGP');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Not synced yet'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Sync now'));
+      await settle(tester);
+      expect(find.text('Not synced yet'), findsNothing);
+      expect(find.textContaining('Last synced'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('a failed entry can be retried from the list', (tester) async {
     await tester.runAsync(() async {
       final db = AppDatabase.forTesting();

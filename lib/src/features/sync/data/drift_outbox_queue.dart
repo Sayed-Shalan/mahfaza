@@ -56,6 +56,15 @@ class DriftOutboxQueue implements OutboxQueue {
   }
 
   @override
+  Future<DateTime?> lastSync() async {
+    final row = await (_db.select(
+      _db.syncMetadata,
+    )..where((row) => row.key.equals(_lastSyncKey))).getSingleOrNull();
+    if (row == null) return null;
+    return DateTime.tryParse(row.value)?.toLocal();
+  }
+
+  @override
   Future<void> recordLastSync(DateTime at) async {
     await _db
         .into(_db.syncMetadata)

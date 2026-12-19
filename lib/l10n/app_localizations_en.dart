@@ -120,6 +120,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync now';
 
   @override
+  String get neverSynced => 'Not synced yet';
+
+  @override
+  String lastSyncedAt(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
   String syncFailed(String error) {
     return 'Sync did not finish: $error';
   }

@@ -36,6 +36,11 @@
   "dismiss": "إغلاق",
   "profileSyncFailed": "تعذّرت مطابقة بيانات الحساب: {error}",
   "syncNow": "زامن الآن",
+  "neverSynced": "لم تتم المزامنة بعد",
+  "lastSyncedAt": "آخر مزامنة: {time}",
+  "@lastSyncedAt": {
+    "placeholders": {"time": {"type": "String"}}
+  },
   "syncFailed": "لم تكتمل المزامنة: {error}",
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",

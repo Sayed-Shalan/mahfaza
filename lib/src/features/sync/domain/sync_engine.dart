@@ -64,6 +64,9 @@ abstract interface class OutboxQueue {
   Future<void> recordFailure(String operationId, String error);
   Future<void> remove(String operationId);
   Future<void> recordLastSync(DateTime at);
+
+  /// When the last drain pass finished, or null when one never has.
+  Future<DateTime?> lastSync();
 }
 
 /// Drains the offline outbox into the backend, oldest first.

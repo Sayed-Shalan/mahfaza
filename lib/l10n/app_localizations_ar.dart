@@ -120,6 +120,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncNow => 'زامن الآن';
 
   @override
+  String get neverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String lastSyncedAt(String time) {
+    return 'آخر مزامنة: $time';
+  }
+
+  @override
   String syncFailed(String error) {
     return 'لم تكتمل المزامنة: $error';
   }

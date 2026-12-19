@@ -71,6 +71,11 @@
     "placeholders": {"error": {"type": "String"}}
   },
   "syncNow": "Sync now",
+  "neverSynced": "Not synced yet",
+  "lastSyncedAt": "Last synced {time}",
+  "@lastSyncedAt": {
+    "placeholders": {"time": {"type": "String"}}
+  },
   "syncFailed": "Sync did not finish: {error}",
   "@syncFailed": {
     "placeholders": {"error": {"type": "String"}}

@@ -155,6 +155,15 @@ void main() {
     expect(summary.processed, 0);
   });
 
+  test('the queue reports when it last drained', () async {
+    expect(await queue.lastSync(), isNull);
+
+    final at = DateTime.utc(2026, 12, 19, 6);
+    await queue.recordLastSync(at);
+
+    expect(await queue.lastSync(), at.toLocal());
+  });
+
   group('pull', () {
     LedgerEntry remoteEntry({
       required String id,

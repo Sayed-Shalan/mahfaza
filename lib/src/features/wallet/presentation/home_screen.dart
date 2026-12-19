@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/domain/money.dart';
+import '../../../core/format/app_date_format.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../sync/data/providers.dart';
 import '../../sync/presentation/sync_controller.dart';
@@ -68,6 +69,7 @@ class _WalletHome extends ConsumerWidget {
         children: [
           const _ProfileConflictNotice(),
           _BalanceCard(balance: balance, ownerName: account.ownerName),
+          const _SyncFreshness(),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -165,6 +167,42 @@ class _ProfileConflictNotice extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// How fresh the numbers are.
+///
+/// Offline-first means the balance is always shown, even when it is hours old,
+/// so the screen owes the citizen one honest line about when the last pass
+/// reached the backend.
+class _SyncFreshness extends ConsumerWidget {
+  const _SyncFreshness();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final lastSync = ref.watch(lastSyncAtProvider).valueOrNull;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Icon(Icons.schedule, size: 16, color: theme.colorScheme.outline),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              lastSync == null
+                  ? l10n.neverSynced
+                  : l10n.lastSyncedAt(formatLedgerDate(lastSync, locale)),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

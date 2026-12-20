@@ -37,13 +37,19 @@ as a placeholder box.
 
 ## What it demonstrates
 
-- **Offline-first sync.** Every write commits locally first and lands in an
-  outbox; a sync engine pushes and pulls with idempotency keys. Mutable
-  records are reconciled against the last agreed version, so a one-sided edit
-  syncs quietly and a genuine double edit resolves by a total order and is
-  shown to the owner instead of being lost. See
-  [ADR 0007](docs/adr/0007-mutable-record-conflicts.md). The UI never blocks
-  on the network.
+- **Offline-first sync, both directions.** Every write commits locally first
+  and lands in an outbox; the engine drains it with idempotency keys, then
+  pulls what the backend holds, so money that arrived while the device was
+  closed appears on the next pass. A write the backend already accepted comes
+  back as synced rather than stuck pending. Mutable records are reconciled
+  against the last agreed version: a one-sided edit syncs quietly, a genuine
+  double edit resolves by a total order and is shown to the owner instead of
+  being lost ([ADR 0007](docs/adr/0007-mutable-record-conflicts.md)). A write
+  the backend keeps rejecting is marked failed with its reason and can be
+  retried without risking a second transfer. Sync runs on resume and on demand,
+  one ordering, never overlapping ([ADR 0008](docs/adr/0008-when-sync-runs.md)),
+  and the home screen says how fresh the numbers are. The UI never blocks on
+  the network.
 - **Correct money handling.** All amounts are integer minor units
   (`Money(1250, Currency.egp)` is EGP 12.50), with exact parsing, splitting
   and comparison. See [ADR 0002](docs/adr/0002-money-representation.md).
@@ -51,8 +57,17 @@ as a placeholder box.
   storage, biometric unlock, and a written [threat model](docs/threat-model.md).
 - **Full Arabic and English.** First-class RTL layout, localized strings, and
   locale-aware money formatting.
-- **Tested where it matters.** Unit tests for money and sync logic, widget
-  tests for the core flows, and an integration test for a full transfer.
+- **Tested where it matters.** 145 unit and widget tests against a real
+  (in-memory) database: money arithmetic, the outbox and pull passes, conflict
+  resolution and its migration, the encrypted-storage boundaries, and the
+  screens the flows go through.
+
+## Decisions
+
+The reasoning behind the non-obvious choices lives in
+[`docs/adr`](docs/adr/README.md): eight short records covering the offline
+architecture, money, the outbox, retries, device unlock, localization, mutable
+record conflicts and when sync runs.
 
 ## Architecture
 

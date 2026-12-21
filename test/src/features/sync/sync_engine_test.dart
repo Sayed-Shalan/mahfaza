@@ -258,8 +258,9 @@ void main() {
             remoteEntry(
               id: 'remote-conflict',
               key: local.idempotencyKey,
-              amountMinor: 99000,
+              amountMinor: 15000,
               kind: LedgerKind.transferOut,
+              counterparty: 'Mona',
               createdAt: local.createdAt,
             ),
           ]);
@@ -270,11 +271,50 @@ void main() {
         // pending: it landed while this device was offline.
         expect(result.valueOrNull?.inserted, 0);
         expect(result.valueOrNull?.reconciled, 1);
+        expect(result.valueOrNull?.diverged, 0);
         final entries = await ledger.watchEntries(accountId).first;
         expect(entries, hasLength(1));
         expect(entries.single.amount.minorAmount, 15000);
         expect(entries.single.status, SyncStatus.synced);
         // The outbox row that would re-send it is gone.
+        expect(await queue.pending(), isEmpty);
+      },
+    );
+
+    test(
+      'a pulled entry the backend stored differently fails the local write',
+      () async {
+        final local = (await ledger.record(
+          accountId: accountId,
+          kind: LedgerKind.transferOut,
+          amountMinor: 15000,
+          counterparty: 'Mona',
+        )).valueOrNull!;
+        final gateway = FakeSyncGateway()
+          ..seedRemote([
+            remoteEntry(
+              id: 'remote-diverged',
+              key: local.idempotencyKey,
+              amountMinor: 99000,
+              kind: LedgerKind.transferOut,
+              counterparty: 'Mona',
+              createdAt: local.createdAt,
+            ),
+          ]);
+
+        final result = await pullEngineWith(gateway).pullOnce(accountId);
+
+        // The backend holds our key, but not our amount. Reporting the write as
+        // landed would show a transfer the backend never recorded.
+        expect(result.valueOrNull?.reconciled, 0);
+        expect(result.valueOrNull?.diverged, 1);
+        final entries = await ledger.watchEntries(accountId).first;
+        expect(entries, hasLength(1));
+        expect(entries.single.status, SyncStatus.failed);
+        expect(entries.single.failureReason, contains('99000'));
+        // Still our amount on screen, and no resend queued: a replay cannot
+        // repair a stored difference.
+        expect(entries.single.amount.minorAmount, 15000);
         expect(await queue.pending(), isEmpty);
       },
     );

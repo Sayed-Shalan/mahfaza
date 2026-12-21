@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../sqlite_test_setup.dart';
 import 'package:mahfaza/src/core/domain/failure.dart';
+import 'package:mahfaza/src/core/domain/money.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
@@ -207,6 +208,98 @@ void main() {
     test('marking an unknown key is a StorageFailure', () async {
       final result = await ledger.markSynced('no-such-key');
       expect(result.failureOrNull, isA<StorageFailure>());
+    });
+  });
+
+  group('upsertRemote', () {
+    Future<LedgerEntry> pendingEntry(String accountId) async {
+      return (await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.transferOut,
+        amountMinor: 15000,
+        counterparty: 'Mona',
+      )).valueOrNull!;
+    }
+
+    LedgerEntry remoteCopy(
+      LedgerEntry local, {
+      int? amountMinor,
+      String? counterparty,
+    }) {
+      return LedgerEntry(
+        id: 'remote-${local.id}',
+        accountId: local.accountId,
+        kind: local.kind,
+        amount: Money(
+          amountMinor ?? local.amount.minorAmount,
+          local.amount.currency,
+        ),
+        status: SyncStatus.synced,
+        idempotencyKey: local.idempotencyKey,
+        createdAt: local.createdAt,
+        updatedAt: local.createdAt,
+        counterparty: counterparty ?? local.counterparty,
+      );
+    }
+
+    test(
+      'an entry it already holds with the same content is reconciled',
+      () async {
+        final accountId = await createAccount();
+        final local = await pendingEntry(accountId);
+
+        final result = await ledger.upsertRemote([remoteCopy(local)]);
+
+        final upsert = result.valueOrNull!;
+        expect(upsert.inserted, 0);
+        expect(upsert.reconciled, 1);
+        expect(upsert.diverged, 0);
+        final entries = await ledger.watchEntries(accountId).first;
+        expect(entries.single.status, SyncStatus.synced);
+        expect(entries.single.failureReason, isNull);
+        expect(await db.select(db.outboxOperations).get(), isEmpty);
+      },
+    );
+
+    test(
+      'a differing amount fails the entry and names the difference',
+      () async {
+        final accountId = await createAccount();
+        final local = await pendingEntry(accountId);
+
+        final result = await ledger.upsertRemote([
+          remoteCopy(local, amountMinor: 99000),
+        ]);
+
+        final upsert = result.valueOrNull!;
+        expect(upsert.reconciled, 0);
+        expect(upsert.diverged, 1);
+        final entries = await ledger.watchEntries(accountId).first;
+        expect(entries, hasLength(1));
+        expect(entries.single.status, SyncStatus.failed);
+        // The reason names both amounts, so the owner can tell what the backend
+        // holds instead of only that something disagreed.
+        expect(entries.single.failureReason, contains('15000'));
+        expect(entries.single.failureReason, contains('99000'));
+        // The local row keeps its own content and the resend is dropped.
+        expect(entries.single.amount.minorAmount, 15000);
+        expect(await db.select(db.outboxOperations).get(), isEmpty);
+      },
+    );
+
+    test('a differing counterparty is a difference too', () async {
+      final accountId = await createAccount();
+      final local = await pendingEntry(accountId);
+
+      final result = await ledger.upsertRemote([
+        remoteCopy(local, counterparty: 'Hassan'),
+      ]);
+
+      expect(result.valueOrNull?.diverged, 1);
+      final entries = await ledger.watchEntries(accountId).first;
+      expect(entries.single.status, SyncStatus.failed);
+      expect(entries.single.failureReason, contains('Hassan'));
+      expect(entries.single.counterparty, 'Mona');
     });
   });
 

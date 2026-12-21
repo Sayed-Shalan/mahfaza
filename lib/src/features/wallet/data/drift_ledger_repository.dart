@@ -104,6 +104,7 @@ class DriftLedgerRepository implements LedgerRepository {
     try {
       var inserted = 0;
       var reconciled = 0;
+      var diverged = 0;
       await _db.transaction(() async {
         for (final entry in entries) {
           // insertOrIgnore covers both conflict paths: the same entry id, and
@@ -128,19 +129,39 @@ class DriftLedgerRepository implements LedgerRepository {
             // own content, and the outbox row that would re-send it is dropped
             // because there is nothing left to send.
             if (existing.status != SyncStatus.synced.name) {
+              final difference = _describeDifference(existing, entry);
               await (_db.update(
                 _db.ledgerEntries,
               )..where((row) => row.id.equals(existing.id))).write(
                 LedgerEntriesCompanion(
-                  status: Value(SyncStatus.synced.name),
+                  // Same entry on both sides: the write simply landed.
+                  // Different content: the backend stored something else under
+                  // our key, so the entry is failed with the difference named
+                  // instead of being reported as landed. Resending would be an
+                  // idempotent replay and would not change the stored copy.
+                  status: Value(
+                    difference == null
+                        ? SyncStatus.synced.name
+                        : SyncStatus.failed.name,
+                  ),
                   updatedAt: Value(DateTime.now().toUtc()),
+                  failureReason: Value(
+                    difference == null
+                        ? null
+                        : 'The backend holds a different version of this entry: '
+                              '$difference',
+                  ),
                 ),
               );
               await (_db.delete(_db.outboxOperations)..where(
                     (row) => row.idempotencyKey.equals(existing.idempotencyKey),
                   ))
                   .go();
-              reconciled++;
+              if (difference == null) {
+                reconciled++;
+              } else {
+                diverged++;
+              }
             }
             continue;
           }
@@ -167,11 +188,39 @@ class DriftLedgerRepository implements LedgerRepository {
         }
       });
       return Result.ok(
-        RemoteUpsert(inserted: inserted, reconciled: reconciled),
+        RemoteUpsert(
+          inserted: inserted,
+          reconciled: reconciled,
+          diverged: diverged,
+        ),
       );
     } on Exception catch (error) {
       return Result.err(StorageFailure(error.toString()));
     }
+  }
+
+  /// Where the stored row and the backend's copy disagree, or null when they
+  /// hold the same entry.
+  ///
+  /// Status and the timestamps are deliberately not compared: a local row is
+  /// pending and the backend's copy is by definition settled, and the times
+  /// differ by whenever each side wrote them. What matters is the money and
+  /// what it is for.
+  static String? _describeDifference(LedgerEntryRow row, LedgerEntry remote) {
+    final differences = <String>[
+      if (row.kind != remote.kind.name)
+        'kind ${row.kind} vs ${remote.kind.name}',
+      if (row.amountMinor != remote.amount.minorAmount ||
+          row.currencyCode != remote.amount.currency.code)
+        'amount ${row.amountMinor} ${row.currencyCode} vs '
+            '${remote.amount.minorAmount} ${remote.amount.currency.code}',
+      if (row.counterparty != remote.counterparty)
+        'counterparty ${row.counterparty ?? 'none'} vs '
+            '${remote.counterparty ?? 'none'}',
+      if (row.note != remote.note)
+        'note ${row.note ?? 'none'} vs ${remote.note ?? 'none'}',
+    ];
+    return differences.isEmpty ? null : differences.join(', ');
   }
 
   @override

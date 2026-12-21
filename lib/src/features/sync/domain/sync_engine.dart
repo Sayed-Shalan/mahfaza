@@ -41,6 +41,7 @@ final class PullSummary {
     required this.fetched,
     required this.inserted,
     this.reconciled = 0,
+    this.diverged = 0,
   });
 
   /// Entries the backend returned.
@@ -52,10 +53,14 @@ final class PullSummary {
   /// Pending local writes the backend already held, now marked synced.
   final int reconciled;
 
+  /// Pending local writes the backend holds a different version of. They are
+  /// failed, with the difference recorded, rather than counted as landed.
+  final int diverged;
+
   @override
   String toString() =>
       'PullSummary(fetched: $fetched, inserted: $inserted, '
-      'reconciled: $reconciled)';
+      'reconciled: $reconciled, diverged: $diverged)';
 }
 
 /// Reads pending outbox operations in creation order.
@@ -189,6 +194,7 @@ class SyncEngine {
         fetched: entries.length,
         inserted: upserted.inserted,
         reconciled: upserted.reconciled,
+        diverged: upserted.diverged,
       ),
     );
   }

@@ -3,7 +3,11 @@ import 'ledger_entry.dart';
 
 /// What one pull did to the local ledger.
 final class RemoteUpsert {
-  const RemoteUpsert({required this.inserted, required this.reconciled});
+  const RemoteUpsert({
+    required this.inserted,
+    required this.reconciled,
+    this.diverged = 0,
+  });
 
   /// Entries this device did not have.
   final int inserted;
@@ -11,9 +15,17 @@ final class RemoteUpsert {
   /// Pending local entries the backend already held, now marked synced.
   final int reconciled;
 
+  /// Pending local entries the backend holds a *different* version of.
+  ///
+  /// They are not marked synced: the two copies disagree about the money, so
+  /// the entry is surfaced as failed with the difference named rather than
+  /// quietly reported as landed.
+  final int diverged;
+
   @override
   String toString() =>
-      'RemoteUpsert(inserted: $inserted, reconciled: $reconciled)';
+      'RemoteUpsert(inserted: $inserted, reconciled: $reconciled, '
+      'diverged: $diverged)';
 }
 
 /// Append access to the ledger and its offline outbox.
@@ -35,10 +47,13 @@ abstract interface class LedgerRepository {
   /// Stores entries that came from the backend as synced.
   ///
   /// An entry this device has never seen is inserted. An entry this device
-  /// already has is left as it is, except that a pending local write the
-  /// backend turns out to hold is marked synced: that is the case where our
-  /// write landed while we were offline, and leaving it pending would show a
-  /// finished transfer as unfinished forever.
+  /// already has is left as it is, except for a pending local write the
+  /// backend turns out to hold: when both copies agree it is marked synced
+  /// (our write landed while we were offline, and leaving it pending would
+  /// show a finished transfer as unfinished forever); when they disagree it is
+  /// marked failed with the difference recorded, because a resend is an
+  /// idempotent replay and cannot repair a disagreement the backend already
+  /// stored.
   Future<Result<RemoteUpsert>> upsertRemote(List<LedgerEntry> entries);
 
   /// Puts a failed entry back in the queue for another attempt.

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mahfaza/src/core/domain/currency.dart';
+import 'package:mahfaza/src/core/domain/money.dart';
+import 'package:mahfaza/src/features/sync/data/fake_sync_gateway.dart';
+import 'package:mahfaza/src/features/sync/data/providers.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
@@ -220,6 +224,71 @@ void main() {
       expect(find.text('Pending'), findsNothing);
       expect(find.text('Synced'), findsNothing);
       expect(find.text('+EGP 50.00'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
+  testWidgets('a sync that finds a disagreement says so instead of "synced"', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final recorded = (await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 15000,
+        counterparty: 'Mona',
+      )).valueOrNull!;
+      // The backend holds the same write with a different amount. The push is
+      // rejected so the entry is still pending when the pull runs, which is
+      // the only state a pull compares against.
+      final gateway = FakeSyncGateway(rejectKeys: {recorded.idempotencyKey})
+        ..seedRemote([
+          LedgerEntry(
+            id: 'remote-diverged',
+            accountId: recorded.accountId,
+            kind: LedgerKind.transferOut,
+            amount: Money(99000, Currency.egp),
+            status: SyncStatus.synced,
+            idempotencyKey: recorded.idempotencyKey,
+            createdAt: recorded.createdAt,
+            updatedAt: recorded.createdAt,
+            counterparty: 'Mona',
+          ),
+        ]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            syncGatewayProvider.overrideWithValue(gateway),
+          ],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      await tester.tap(find.byTooltip('Sync now'));
+      await settle(tester);
+
+      // The one outcome the owner has to act on is not folded into a count.
+      expect(
+        find.text(
+          'The backend stored 1 entries differently than this device. '
+          'Check the activity list.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Everything is synced'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await settle(tester);

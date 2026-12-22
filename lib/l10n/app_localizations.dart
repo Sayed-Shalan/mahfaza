@@ -308,6 +308,12 @@ abstract class AppLocalizations {
   /// **'Sync did not finish: {error}'**
   String syncFailed(String error);
 
+  /// No description provided for @pullDivergedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The backend stored {count} entries differently than this device. Check the activity list.'**
+  String pullDivergedNotice(int count);
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

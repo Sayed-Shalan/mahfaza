@@ -42,6 +42,10 @@
     "placeholders": {"time": {"type": "String"}}
   },
   "syncFailed": "لم تكتمل المزامنة: {error}",
+  "pullDivergedNotice": "خزّن الخادم {count} من المدخلات بصيغة مختلفة عن هذا الجهاز. راجع قائمة النشاط.",
+  "@pullDivergedNotice": {
+    "placeholders": {"count": {"type": "int"}}
+  },
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

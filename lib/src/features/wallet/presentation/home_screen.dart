@@ -354,6 +354,16 @@ class _SyncAction extends ConsumerWidget {
           );
           return;
         }
+        // A disagreement is the one outcome the owner has to act on, so it is
+        // said before the counts instead of being folded into them.
+        if (run.pulled.diverged > 0) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(l10n.pullDivergedNotice(run.pulled.diverged)),
+            ),
+          );
+          return;
+        }
         messenger.showSnackBar(
           SnackBar(
             content: Text(

@@ -80,6 +80,10 @@
   "@syncFailed": {
     "placeholders": {"error": {"type": "String"}}
   },
+  "pullDivergedNotice": "The backend stored {count} entries differently than this device. Check the activity list.",
+  "@pullDivergedNotice": {
+    "placeholders": {"count": {"type": "int"}}
+  },
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

@@ -16,7 +16,17 @@ final class SyncRun {
   /// thrown away.
   final Failure? failure;
 
-  bool get hadNothingToDo => pushed.processed == 0 && pulled.inserted == 0;
+  /// Whether the pass did nothing at all: nothing to send, nothing new from
+  /// the backend, nothing reconciled, and nothing the backend disagreed with.
+  ///
+  /// A pass that settles a pending write or finds a disagreement did work even
+  /// though no new entry arrived, and reporting that as "everything is synced"
+  /// would hide exactly what the owner needs to see.
+  bool get hadNothingToDo =>
+      pushed.processed == 0 &&
+      pulled.inserted == 0 &&
+      pulled.reconciled == 0 &&
+      pulled.diverged == 0;
 }
 
 /// One place that knows what "sync" means for this app.

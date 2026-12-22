@@ -133,6 +133,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String pullDivergedNotice(int count) {
+    return 'خزّن الخادم $count من المدخلات بصيغة مختلفة عن هذا الجهاز. راجع قائمة النشاط.';
+  }
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

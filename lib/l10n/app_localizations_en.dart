@@ -133,6 +133,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String pullDivergedNotice(int count) {
+    return 'The backend stored $count entries differently than this device. Check the activity list.';
+  }
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

@@ -138,6 +138,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String entryStoredDifferently(String remote, String local) {
+    return 'The backend holds $remote, this device has $local';
+  }
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

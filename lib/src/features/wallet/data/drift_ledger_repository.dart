@@ -5,6 +5,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/domain/failure.dart';
 import '../../../core/domain/result.dart';
+import '../../../core/domain/currency.dart';
+import '../../../core/domain/money.dart';
+import '../../sync/domain/ledger_failure.dart';
 import '../domain/ledger_entry.dart';
 import '../domain/ledger_repository.dart';
 import 'app_database.dart';
@@ -148,8 +151,7 @@ class DriftLedgerRepository implements LedgerRepository {
                   failureReason: Value(
                     difference == null
                         ? null
-                        : 'The backend holds a different version of this entry: '
-                              '$difference',
+                        : _failureFor(existing, entry, difference),
                   ),
                 ),
               );
@@ -197,6 +199,27 @@ class DriftLedgerRepository implements LedgerRepository {
     } on Exception catch (error) {
       return Result.err(StorageFailure(error.toString()));
     }
+  }
+
+  /// The reason to store for a disagreement.
+  ///
+  /// A different amount is stored as the two amounts, so the screen can say it
+  /// in the citizen's language; any other difference keeps the field list,
+  /// which is a diagnostic for whoever reads the log.
+  static String _failureFor(
+    LedgerEntryRow row,
+    LedgerEntry remote,
+    String difference,
+  ) {
+    final local = Money(row.amountMinor, Currency.fromCode(row.currencyCode));
+    if (row.amountMinor != remote.amount.minorAmount ||
+        row.currencyCode != remote.amount.currency.code) {
+      return StoredDifferently(
+        localAmount: local,
+        remoteAmount: remote.amount,
+      ).toStorage();
+    }
+    return 'The backend holds a different version of this entry: $difference';
   }
 
   /// Where the stored row and the backend's copy disagree, or null when they

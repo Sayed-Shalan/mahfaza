@@ -1,4 +1,5 @@
 import '../../../core/domain/money.dart';
+import '../../sync/domain/ledger_failure.dart';
 
 /// What moved the balance. Transfers are immutable once recorded: a wallet
 /// ledger is append-only, corrections are new entries, never edits.
@@ -41,6 +42,14 @@ final class LedgerEntry {
   /// The backend's rejection reason, kept while the entry is failed so the
   /// owner can see why instead of only that it did.
   final String? failureReason;
+
+  /// Why this entry is failed, or null while it is not.
+  ///
+  /// The stored reason is either the backend's message or a structured
+  /// disagreement, and the screen needs to tell them apart to say the second
+  /// one in the citizen's language.
+  LedgerFailure? get failure =>
+      failureReason == null ? null : LedgerFailure.parse(failureReason!);
 
   /// Signed effect on the account balance: outgoing transfers subtract.
   Money get signedAmount => switch (kind) {

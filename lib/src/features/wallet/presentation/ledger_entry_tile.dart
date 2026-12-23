@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../data/providers.dart';
 import '../../../core/format/app_date_format.dart';
+import '../../sync/domain/ledger_failure.dart';
 import '../domain/ledger_entry.dart';
 import 'money_format.dart';
 
@@ -23,6 +24,27 @@ class LedgerEntryTile extends ConsumerWidget {
   /// Left inset that lines the date up with the title, matching the leading
   /// avatar (40) plus its gap (16).
   static const double _textInset = 56;
+
+  /// The reason, in the language the citizen is reading.
+  ///
+  /// A backend rejection is shown as the backend wrote it: it is that
+  /// service's message, and paraphrasing it would hide its wording. A
+  /// disagreement is ours, so it is said in the app's language with both
+  /// amounts formatted for the reader.
+  static String _failureText(
+    AppLocalizations l10n,
+    String locale,
+    LedgerFailure failure,
+  ) {
+    return switch (failure) {
+      BackendRejection(:final message) => message,
+      StoredDifferently(:final localAmount, :final remoteAmount) =>
+        l10n.entryStoredDifferently(
+          formatMoney(remoteAmount, locale: locale),
+          formatMoney(localAmount, locale: locale),
+        ),
+    };
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,11 +97,11 @@ class LedgerEntryTile extends ConsumerWidget {
                   if (entry.status == SyncStatus.failed)
                     _RetryButton(idempotencyKey: entry.idempotencyKey),
                   if (entry.status == SyncStatus.failed &&
-                      entry.failureReason != null)
+                      entry.failure != null)
                     SizedBox(
                       width: 160,
                       child: Text(
-                        entry.failureReason!,
+                        _failureText(l10n, locale, entry.failure!),
                         textAlign: TextAlign.end,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.error,

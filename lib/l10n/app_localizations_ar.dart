@@ -138,6 +138,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String entryStoredDifferently(String remote, String local) {
+    return 'يحتفظ الخادم بـ $remote، بينما يحتفظ هذا الجهاز بـ $local';
+  }
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

@@ -46,6 +46,10 @@
   "@pullDivergedNotice": {
     "placeholders": {"count": {"type": "int"}}
   },
+  "entryStoredDifferently": "يحتفظ الخادم بـ {remote}، بينما يحتفظ هذا الجهاز بـ {local}",
+  "@entryStoredDifferently": {
+    "placeholders": {"remote": {"type": "String"}, "local": {"type": "String"}}
+  },
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

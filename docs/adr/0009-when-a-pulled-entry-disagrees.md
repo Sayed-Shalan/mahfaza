@@ -32,6 +32,11 @@ already stored; it changes nothing and the pass would loop.
   fields that differ (`amount 15000 EGP vs 99000 EGP`). It reuses the failure
   surface the activity list already renders, so a disagreement is as visible as
   a rejection and reaches the owner the same way.
+- **The reason is stored as data, not prose.** A different amount is kept as
+  the two amounts (`LedgerFailure`, serialized into the existing reason
+  column), so the activity list can say it in the citizen's language with both
+  amounts formatted for them. A difference in another field keeps a field list,
+  which is a diagnostic rather than something the owner reads as a sentence.
 - **The difference is reported, not resolved.** This layer has no authority to
   decide which copy is right: the local amount is what the owner typed, and the
   backend's amount is what a server says it stored. Picking a winner silently is

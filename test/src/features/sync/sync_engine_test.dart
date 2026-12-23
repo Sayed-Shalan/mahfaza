@@ -4,6 +4,7 @@ import 'package:mahfaza/src/core/domain/currency.dart';
 import 'package:mahfaza/src/core/domain/money.dart';
 import 'package:mahfaza/src/features/sync/data/drift_sync_metadata_store.dart';
 import 'package:mahfaza/src/features/sync/data/fake_sync_gateway.dart';
+import 'package:mahfaza/src/features/sync/domain/ledger_failure.dart';
 import 'package:mahfaza/src/features/sync/domain/sync_engine.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
@@ -311,7 +312,9 @@ void main() {
         final entries = await ledger.watchEntries(accountId).first;
         expect(entries, hasLength(1));
         expect(entries.single.status, SyncStatus.failed);
-        expect(entries.single.failureReason, contains('99000'));
+        final failure = entries.single.failure;
+        expect(failure, isA<StoredDifferently>());
+        expect((failure! as StoredDifferently).remoteAmount.minorAmount, 99000);
         // Still our amount on screen, and no resend queued: a replay cannot
         // repair a stored difference.
         expect(entries.single.amount.minorAmount, 15000);

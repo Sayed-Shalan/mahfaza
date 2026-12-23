@@ -314,6 +314,12 @@ abstract class AppLocalizations {
   /// **'The backend stored {count} entries differently than this device. Check the activity list.'**
   String pullDivergedNotice(int count);
 
+  /// No description provided for @entryStoredDifferently.
+  ///
+  /// In en, this message translates to:
+  /// **'The backend holds {remote}, this device has {local}'**
+  String entryStoredDifferently(String remote, String local);
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

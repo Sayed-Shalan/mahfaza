@@ -84,6 +84,10 @@
   "@pullDivergedNotice": {
     "placeholders": {"count": {"type": "int"}}
   },
+  "entryStoredDifferently": "The backend holds {remote}, this device has {local}",
+  "@entryStoredDifferently": {
+    "placeholders": {"remote": {"type": "String"}, "local": {"type": "String"}}
+  },
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

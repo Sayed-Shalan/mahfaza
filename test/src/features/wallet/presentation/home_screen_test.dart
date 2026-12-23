@@ -289,6 +289,12 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Everything is synced'), findsNothing);
+      // The row explains the difference with both amounts in the reader's
+      // language, rather than showing a stored English sentence.
+      expect(
+        find.text('The backend holds EGP 990.00, this device has EGP 150.00'),
+        findsOneWidget,
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
       await settle(tester);

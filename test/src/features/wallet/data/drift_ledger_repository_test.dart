@@ -7,6 +7,7 @@ import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
 import 'package:mahfaza/src/features/sync/data/drift_outbox_queue.dart';
+import 'package:mahfaza/src/features/sync/domain/ledger_failure.dart';
 import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
 
 void main() {
@@ -277,10 +278,12 @@ void main() {
         final entries = await ledger.watchEntries(accountId).first;
         expect(entries, hasLength(1));
         expect(entries.single.status, SyncStatus.failed);
-        // The reason names both amounts, so the owner can tell what the backend
-        // holds instead of only that something disagreed.
-        expect(entries.single.failureReason, contains('15000'));
-        expect(entries.single.failureReason, contains('99000'));
+        // The reason carries both amounts as numbers, so the screen can say
+        // it in the citizen's language instead of showing a stored sentence.
+        final failure = entries.single.failure;
+        expect(failure, isA<StoredDifferently>());
+        expect((failure! as StoredDifferently).localAmount.minorAmount, 15000);
+        expect((failure as StoredDifferently).remoteAmount.minorAmount, 99000);
         // The local row keeps its own content and the resend is dropped.
         expect(entries.single.amount.minorAmount, 15000);
         expect(await db.select(db.outboxOperations).get(), isEmpty);
@@ -298,6 +301,9 @@ void main() {
       expect(result.valueOrNull?.diverged, 1);
       final entries = await ledger.watchEntries(accountId).first;
       expect(entries.single.status, SyncStatus.failed);
+      // Not a money difference, so it stays a field list rather than the
+      // two-amount form.
+      expect(entries.single.failure, isA<BackendRejection>());
       expect(entries.single.failureReason, contains('Hassan'));
       expect(entries.single.counterparty, 'Mona');
     });

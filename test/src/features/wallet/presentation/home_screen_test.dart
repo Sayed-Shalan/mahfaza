@@ -289,6 +289,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Everything is synced'), findsNothing);
+      // Nothing to send again, so the row offers no retry.
+      expect(find.text('Retry'), findsNothing);
       // The row explains the difference with both amounts in the reader's
       // language, rather than showing a stored English sentence.
       expect(

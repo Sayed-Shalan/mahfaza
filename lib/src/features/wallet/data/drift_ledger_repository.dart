@@ -261,6 +261,20 @@ class DriftLedgerRepository implements LedgerRepository {
           ValidationFailure('Only a failed entry can be retried'),
         );
       }
+      // A disagreement with the backend is not a failed request: the write is
+      // there, under a different amount. Resending it is an idempotent replay
+      // (ADR 0003), so the queue would drain, the next pull would find the same
+      // difference, and the owner would be back where they started. Retrying
+      // is a dead end, and offering it is worse than saying nothing.
+      if (entry.failureReason != null &&
+          LedgerFailure.parse(entry.failureReason!) is StoredDifferently) {
+        return const Result.err(
+          ValidationFailure(
+            'The backend holds a different amount for this entry; '
+            'retrying cannot change that',
+          ),
+        );
+      }
       final now = DateTime.now().toUtc();
       await _db.transaction(() async {
         await (_db.update(

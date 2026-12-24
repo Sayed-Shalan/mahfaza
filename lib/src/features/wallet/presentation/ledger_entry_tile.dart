@@ -94,7 +94,10 @@ class LedgerEntryTile extends ConsumerWidget {
                   ),
                   if (entry.status != SyncStatus.synced)
                     _StatusChip(status: entry.status),
-                  if (entry.status == SyncStatus.failed)
+                  // A disagreement is not a failed request: there is nothing
+                  // to send again, so no retry is offered for it.
+                  if (entry.status == SyncStatus.failed &&
+                      entry.failure is! StoredDifferently)
                     _RetryButton(idempotencyKey: entry.idempotencyKey),
                   if (entry.status == SyncStatus.failed &&
                       entry.failure != null)

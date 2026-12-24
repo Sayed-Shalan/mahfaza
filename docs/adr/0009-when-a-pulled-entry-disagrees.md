@@ -42,6 +42,10 @@ already stored; it changes nothing and the pass would loop.
   backend's amount is what a server says it stored. Picking a winner silently is
   the failure mode, so the pass counts the disagreement (`diverged` in the pull
   summary) and leaves the decision to the owner.
+- **A disagreement is not retryable.** The retry action only applies to a
+  rejected request. A diverged entry keeps its failure and offers no retry,
+  because the resend would be a replay and the next pull would find the same
+  difference; the repository refuses it too, so no other caller can loop.
 - **Only pending rows are compared.** An entry already synced is never
   rewritten by a pull: the ledger is append-only (ADR 0001), so a differing
   remote copy of a settled entry is not an edit to apply but a bug to observe.

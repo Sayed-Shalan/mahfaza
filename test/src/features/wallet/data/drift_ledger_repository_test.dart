@@ -309,6 +309,40 @@ void main() {
     });
   });
 
+  test('a disagreement with the backend cannot be retried', () async {
+    final accountId = await createAccount();
+    final local = (await ledger.record(
+      accountId: accountId,
+      kind: LedgerKind.transferOut,
+      amountMinor: 15000,
+      counterparty: 'Mona',
+    )).valueOrNull!;
+    await ledger.upsertRemote([
+      LedgerEntry(
+        id: 'remote-diverged',
+        accountId: accountId,
+        kind: LedgerKind.transferOut,
+        amount: Money(99000, local.amount.currency),
+        status: SyncStatus.synced,
+        idempotencyKey: local.idempotencyKey,
+        createdAt: local.createdAt,
+        updatedAt: local.createdAt,
+        counterparty: 'Mona',
+      ),
+    ]);
+    final diverged = (await ledger.watchEntries(accountId).first).single;
+    expect(diverged.status, SyncStatus.failed);
+
+    final result = await ledger.retryFailed(diverged.idempotencyKey);
+
+    // A resend is an idempotent replay of the key the backend already
+    // stored, so it cannot change the amount the backend holds.
+    expect(result.failureOrNull, isA<ValidationFailure>());
+    final entries = await ledger.watchEntries(accountId).first;
+    expect(entries.single.status, SyncStatus.failed);
+    expect(await db.select(db.outboxOperations).get(), isEmpty);
+  });
+
   group('retryFailed', () {
     test('a failed entry goes back to pending and is queued again', () async {
       final id = await createAccount();

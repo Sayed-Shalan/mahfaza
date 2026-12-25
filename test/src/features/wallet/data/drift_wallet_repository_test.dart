@@ -102,6 +102,68 @@ void main() {
       expect(balance.minorAmount, 8000);
       expect(balance.currency, Currency.egp);
     });
+
+    test('a failed entry does not count', () async {
+      final id = await createAccount();
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      final rejected = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+        counterparty: 'Coffee shop',
+      );
+      await ledger.markFailed(
+        rejected.valueOrNull!.idempotencyKey,
+        'insufficient funds',
+      );
+
+      // The transfer never happened, so the balance must not show it gone.
+      final balance = await wallets.watchBalance(id).first;
+      expect(balance.minorAmount, 10000);
+    });
+
+    test('a pending entry still counts', () async {
+      final id = await createAccount();
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+      );
+
+      // Offline-first: the citizen made the write, so it is reflected while it
+      // is on its way.
+      final balance = await wallets.watchBalance(id).first;
+      expect(balance.minorAmount, 7500);
+    });
+
+    test('a retried entry counts again once it is back in the queue', () async {
+      final id = await createAccount();
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      final rejected = await ledger.record(
+        accountId: id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+      );
+      final key = rejected.valueOrNull!.idempotencyKey;
+      await ledger.markFailed(key, 'timeout');
+      await ledger.retryFailed(key);
+
+      final balance = await wallets.watchBalance(id).first;
+      expect(balance.minorAmount, 7500);
+    });
   });
 
   group('updateProfile', () {

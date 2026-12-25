@@ -169,6 +169,12 @@ class DriftWalletRepository implements WalletRepository {
                 : Currency.fromCode(rows.first.currencyCode));
       var total = 0;
       for (final row in rows) {
+        // A failed entry is money that did not move: the backend refused the
+        // request, or stored a different amount than this device did. Counting
+        // it would show a balance the wallet does not have. A pending entry
+        // still counts, because the citizen made the write and it is on its
+        // way; that is what offline-first means.
+        if (row.status == 'failed') continue;
         total += row.kind == 'transferOut' ? -row.amountMinor : row.amountMinor;
       }
       return Money(total, currency);

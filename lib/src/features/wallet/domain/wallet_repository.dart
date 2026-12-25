@@ -41,6 +41,10 @@ abstract interface class WalletRepository {
     required String currencyCode,
   });
 
-  /// Sum of all ledger effects for [accountId], zero when empty.
+  /// Sum of the ledger effects that stand, for [accountId]; zero when empty.
+  ///
+  /// Pending entries count, because the citizen made the write and it is on
+  /// its way. Failed entries do not: the backend refused the request or holds
+  /// a different amount, so that money never moved.
   Stream<Money> watchBalance(String accountId);
 }

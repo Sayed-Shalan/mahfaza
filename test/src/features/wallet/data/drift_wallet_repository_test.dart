@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../sqlite_test_setup.dart';
 import 'package:mahfaza/src/core/domain/currency.dart';
 import 'package:mahfaza/src/core/domain/failure.dart';
+import 'package:mahfaza/src/core/domain/money.dart';
 import 'package:mahfaza/src/features/wallet/data/app_database.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_ledger_repository.dart';
 import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
@@ -122,6 +123,38 @@ void main() {
       );
 
       // The transfer never happened, so the balance must not show it gone.
+      final balance = await wallets.watchBalance(id).first;
+      expect(balance.minorAmount, 10000);
+    });
+
+    test('a diverged entry does not count either', () async {
+      final id = await createAccount();
+      await ledger.record(
+        accountId: id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      final local = (await ledger.record(
+        accountId: id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+      )).valueOrNull!;
+      // The backend holds the same write for a different amount (ADR 0009).
+      await ledger.upsertRemote([
+        LedgerEntry(
+          id: 'remote-diverged',
+          accountId: id,
+          kind: LedgerKind.transferOut,
+          amount: Money(9900, local.amount.currency),
+          status: SyncStatus.synced,
+          idempotencyKey: local.idempotencyKey,
+          createdAt: local.createdAt,
+          updatedAt: local.createdAt,
+        ),
+      ]);
+
+      // Neither the local amount nor the backend's: the entry stands for
+      // nothing until the owner resolves it.
       final balance = await wallets.watchBalance(id).first;
       expect(balance.minorAmount, 10000);
     });

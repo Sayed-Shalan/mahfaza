@@ -15,6 +15,7 @@ it like this?" months later without reading the code.
 | [0007](0007-mutable-record-conflicts.md) | Conflicts on mutable records |
 | [0008](0008-when-sync-runs.md) | When sync runs |
 | [0009](0009-when-a-pulled-entry-disagrees.md) | When a pulled entry disagrees with a pending write |
+| [0010](0010-what-the-balance-counts.md) | What the balance counts |
 
 ## Adding one
 

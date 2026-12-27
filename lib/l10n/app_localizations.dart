@@ -320,6 +320,12 @@ abstract class AppLocalizations {
   /// **'The backend holds {remote}, this device has {local}'**
   String entryStoredDifferently(String remote, String local);
 
+  /// No description provided for @uncountedEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry is not counted in this balance: the backend did not accept it.} other{{count} entries are not counted in this balance: the backend did not accept them.}}'**
+  String uncountedEntries(int count);
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

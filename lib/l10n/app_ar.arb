@@ -50,6 +50,10 @@
   "@entryStoredDifferently": {
     "placeholders": {"remote": {"type": "String"}, "local": {"type": "String"}}
   },
+  "uncountedEntries": "{count, plural, =1{مدخل واحد غير محسوب في هذا الرصيد: لم يقبله الخادم.} =2{مدخلان غير محسوبين في هذا الرصيد: لم يقبلهما الخادم.} few{{count} مدخلات غير محسوبة في هذا الرصيد: لم يقبلها الخادم.} other{{count} مدخلًا غير محسوب في هذا الرصيد: لم يقبلها الخادم.}}",
+  "@uncountedEntries": {
+    "placeholders": {"count": {"type": "int"}}
+  },
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

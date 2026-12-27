@@ -88,6 +88,10 @@
   "@entryStoredDifferently": {
     "placeholders": {"remote": {"type": "String"}, "local": {"type": "String"}}
   },
+  "uncountedEntries": "{count, plural, =1{1 entry is not counted in this balance: the backend did not accept it.} other{{count} entries are not counted in this balance: the backend did not accept them.}}",
+  "@uncountedEntries": {
+    "placeholders": {"count": {"type": "int"}}
+  },
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

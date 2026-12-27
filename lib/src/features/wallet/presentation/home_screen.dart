@@ -69,6 +69,7 @@ class _WalletHome extends ConsumerWidget {
         children: [
           const _ProfileConflictNotice(),
           _BalanceCard(balance: balance, ownerName: account.ownerName),
+          const _UncountedNotice(),
           const _SyncFreshness(),
           const SizedBox(height: 16),
           Row(
@@ -167,6 +168,45 @@ class _ProfileConflictNotice extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Why the balance can be smaller than the list below it.
+///
+/// A failed entry is money that did not move (ADR 0010), so it is not in the
+/// balance. Without a word here the difference looks like an arithmetic bug,
+/// so the screen says how many rows it is holding back.
+class _UncountedNotice extends ConsumerWidget {
+  const _UncountedNotice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    // The same list the activity list shows, so the sentence describes what
+    // the citizen can see rather than a total they cannot check.
+    final entries = ref.watch(ledgerEntriesProvider).valueOrNull ?? const [];
+    final uncounted = entries
+        .where((entry) => entry.status == SyncStatus.failed)
+        .length;
+    if (uncounted == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, size: 16, color: theme.colorScheme.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.uncountedEntries(uncounted),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

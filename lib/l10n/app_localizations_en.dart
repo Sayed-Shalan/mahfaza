@@ -143,6 +143,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String uncountedEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries are not counted in this balance: the backend did not accept them.',
+      one:
+          '1 entry is not counted in this balance: the backend did not accept it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

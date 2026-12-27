@@ -231,6 +231,58 @@ void main() {
     });
   });
 
+  testWidgets('says how many entries the balance is holding back', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      final rejected = await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+        counterparty: 'Mona',
+      );
+      await ledger.markFailed(
+        rejected.valueOrNull!.idempotencyKey,
+        'insufficient funds',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      // The balance leaves the rejected transfer out (ADR 0010), so the screen
+      // has to say why it is smaller than the list below it.
+      expect(find.text('+EGP 100.00'), findsOneWidget);
+      expect(
+        find.text(
+          '1 entry is not counted in this balance: the backend did not '
+          'accept it.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('a sync that finds a disagreement says so instead of "synced"', (
     tester,
   ) async {

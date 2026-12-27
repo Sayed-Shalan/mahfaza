@@ -143,6 +143,19 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String uncountedEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مدخلًا غير محسوب في هذا الرصيد: لم يقبلها الخادم.',
+      few: '$count مدخلات غير محسوبة في هذا الرصيد: لم يقبلها الخادم.',
+      two: 'مدخلان غير محسوبين في هذا الرصيد: لم يقبلهما الخادم.',
+      one: 'مدخل واحد غير محسوب في هذا الرصيد: لم يقبله الخادم.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

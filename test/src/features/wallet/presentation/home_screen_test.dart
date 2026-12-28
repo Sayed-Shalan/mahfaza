@@ -356,6 +356,59 @@ void main() {
     });
   });
 
+  testWidgets('renders at 2x text scale without overflowing', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed Shalan',
+        currencyCode: 'EGP',
+      );
+      await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.topUp,
+        amountMinor: 12345678,
+      );
+      final rejected = await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+        counterparty: 'Mona',
+      );
+      await ledger.markFailed(
+        rejected.valueOrNull!.idempotencyKey,
+        'insufficient funds',
+      );
+
+      tester.view.physicalSize = const Size(720, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: localizedTestApp(const HomeScreen()),
+          ),
+        ),
+      );
+      await settle(tester);
+
+      // A long balance, a long owner name, the uncounted notice and the
+      // freshness line all stack here; double text size is where a fixed
+      // height or a bare Row would show up as a yellow-and-black stripe.
+      expect(tester.takeException(), isNull);
+      expect(find.text('+EGP 123,456.78'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

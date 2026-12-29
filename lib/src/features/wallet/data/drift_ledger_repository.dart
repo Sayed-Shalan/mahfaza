@@ -246,6 +246,70 @@ class DriftLedgerRepository implements LedgerRepository {
     return differences.isEmpty ? null : differences.join(', ');
   }
 
+  /// Where the replaced amount of an accepted entry is kept.
+  static String acceptedKey(String idempotencyKey) =>
+      'acceptedDivergence:$idempotencyKey';
+
+  @override
+  Future<Result<void>> acceptRemoteAmount(String idempotencyKey) async {
+    try {
+      final entry =
+          await (_db.select(_db.ledgerEntries)
+                ..where((row) => row.idempotencyKey.equals(idempotencyKey)))
+              .getSingleOrNull();
+      if (entry == null) {
+        return const Result.err(StorageFailure('No ledger entry to accept'));
+      }
+      final failure = entry.failureReason == null
+          ? null
+          : LedgerFailure.parse(entry.failureReason!);
+      if (failure is! StoredDifferently) {
+        return const Result.err(
+          ValidationFailure(
+            'Only a disagreement with the backend can be accepted',
+          ),
+        );
+      }
+      final now = DateTime.now().toUtc();
+      await _db.transaction(() async {
+        await (_db.update(
+          _db.ledgerEntries,
+        )..where((row) => row.id.equals(entry.id))).write(
+          LedgerEntriesCompanion(
+            amountMinor: Value(failure.remoteAmount.minorAmount),
+            currencyCode: Value(failure.remoteAmount.currency.code),
+            status: Value(SyncStatus.synced.name),
+            updatedAt: Value(now),
+            failureReason: const Value(null),
+          ),
+        );
+        // The row now matches the backend, so nothing is left to send.
+        await (_db.delete(
+          _db.outboxOperations,
+        )..where((row) => row.idempotencyKey.equals(idempotencyKey))).go();
+        await _db
+            .into(_db.syncMetadata)
+            .insertOnConflictUpdate(
+              SyncMetadataCompanion(
+                key: Value(acceptedKey(idempotencyKey)),
+                value: Value(
+                  jsonEncode({
+                    'replacedMinor': entry.amountMinor,
+                    'replacedCurrency': entry.currencyCode,
+                    'acceptedMinor': failure.remoteAmount.minorAmount,
+                    'currency': failure.remoteAmount.currency.code,
+                    'acceptedAt': now.toIso8601String(),
+                  }),
+                ),
+              ),
+            );
+      });
+      return const Result.ok(null);
+    } on Exception catch (error) {
+      return Result.err(StorageFailure(error.toString()));
+    }
+  }
+
   @override
   Future<Result<void>> retryFailed(String idempotencyKey) async {
     try {

@@ -92,6 +92,8 @@
   "@uncountedEntries": {
     "placeholders": {"count": {"type": "int"}}
   },
+  "acceptBackendAmount": "Use the backend's amount",
+  "backendAmountAccepted": "The entry now matches the backend",
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

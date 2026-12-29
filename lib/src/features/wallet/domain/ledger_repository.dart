@@ -64,6 +64,16 @@ abstract interface class LedgerRepository {
   /// a failed entry can be retried; anything else is already on its way.
   Future<Result<void>> retryFailed(String idempotencyKey);
 
+  /// Accepts the backend's amount for an entry it stored differently.
+  ///
+  /// ADR 0009 leaves the decision to the owner: this device wrote one amount,
+  /// the backend holds another, and neither side may pick silently. Accepting
+  /// means the backend's version is the truth of what happened, so the entry
+  /// takes that amount, becomes synced, and stops being failed. The amount it
+  /// replaced is kept in the sync metadata, because a money value that changed
+  /// has to be traceable afterwards.
+  Future<Result<void>> acceptRemoteAmount(String idempotencyKey);
+
   /// Marks the entry for [idempotencyKey] as accepted by the backend.
   Future<Result<void>> markSynced(String idempotencyKey);
 

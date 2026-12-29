@@ -156,6 +156,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get acceptBackendAmount => 'استخدم المبلغ المسجل في الخادم';
+
+  @override
+  String get backendAmountAccepted => 'أصبح المدخل مطابقًا للخادم';
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

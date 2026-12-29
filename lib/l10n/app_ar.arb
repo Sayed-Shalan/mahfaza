@@ -54,6 +54,8 @@
   "@uncountedEntries": {
     "placeholders": {"count": {"type": "int"}}
   },
+  "acceptBackendAmount": "استخدم المبلغ المسجل في الخادم",
+  "backendAmountAccepted": "أصبح المدخل مطابقًا للخادم",
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

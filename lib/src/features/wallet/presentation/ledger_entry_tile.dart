@@ -99,6 +99,12 @@ class LedgerEntryTile extends ConsumerWidget {
                   if (entry.status == SyncStatus.failed &&
                       entry.failure is! StoredDifferently)
                     _RetryButton(idempotencyKey: entry.idempotencyKey),
+                  // A disagreement has one way out: take the amount the
+                  // backend actually stored, which is what it will hold
+                  // anyway.
+                  if (entry.status == SyncStatus.failed &&
+                      entry.failure is StoredDifferently)
+                    _AcceptAmountButton(idempotencyKey: entry.idempotencyKey),
                   if (entry.status == SyncStatus.failed &&
                       entry.failure != null)
                     SizedBox(
@@ -152,6 +158,39 @@ class LedgerEntryTile extends ConsumerWidget {
 /// The retry keeps the original idempotency key, so a request that did reach
 /// the backend before failing is replayed rather than repeated: the citizen
 /// gets another attempt without risking a second transfer.
+/// Takes the backend's amount for an entry it stored differently (ADR 0009).
+class _AcceptAmountButton extends ConsumerWidget {
+  const _AcceptAmountButton({required this.idempotencyKey});
+
+  final String idempotencyKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return TextButton(
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(48, 32),
+      ),
+      onPressed: () async {
+        final result = await ref
+            .read(ledgerRepositoryProvider)
+            .acceptRemoteAmount(idempotencyKey);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.isOk ? l10n.backendAmountAccepted : l10n.retryFailed,
+            ),
+          ),
+        );
+      },
+      child: Text(l10n.acceptBackendAmount),
+    );
+  }
+}
+
 class _RetryButton extends ConsumerWidget {
   const _RetryButton({required this.idempotencyKey});
 

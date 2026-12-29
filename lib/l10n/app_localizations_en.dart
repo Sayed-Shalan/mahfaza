@@ -156,6 +156,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get acceptBackendAmount => 'Use the backend\'s amount';
+
+  @override
+  String get backendAmountAccepted => 'The entry now matches the backend';
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

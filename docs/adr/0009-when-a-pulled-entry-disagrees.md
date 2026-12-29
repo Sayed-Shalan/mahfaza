@@ -42,6 +42,12 @@ already stored; it changes nothing and the pass would loop.
   backend's amount is what a server says it stored. Picking a winner silently is
   the failure mode, so the pass counts the disagreement (`diverged` in the pull
   summary) and leaves the decision to the owner.
+- **The owner can take the backend's amount.** Refusing to pick a winner is
+  not the same as leaving no way out: the activity row offers "Use the
+  backend's amount", which replaces the local amount with the one the backend
+  stored, marks the entry synced, and records the replaced value in the sync
+  metadata. The alternative, editing the row silently, is the failure this ADR
+  exists to prevent.
 - **A disagreement is not retryable.** The retry action only applies to a
   rejected request. A diverged entry keeps its failure and offers no retry,
   because the resend would be a replay and the next pull would find the same

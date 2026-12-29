@@ -409,6 +409,67 @@ void main() {
     });
   });
 
+  testWidgets('the owner can take the backend amount for a diverged entry', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final recorded = (await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 15000,
+        counterparty: 'Mona',
+      )).valueOrNull!;
+      final gateway = FakeSyncGateway(rejectKeys: {recorded.idempotencyKey})
+        ..seedRemote([
+          LedgerEntry(
+            id: 'remote-diverged',
+            accountId: recorded.accountId,
+            kind: LedgerKind.transferOut,
+            amount: Money(99000, Currency.egp),
+            status: SyncStatus.synced,
+            idempotencyKey: recorded.idempotencyKey,
+            createdAt: recorded.createdAt,
+            updatedAt: recorded.createdAt,
+            counterparty: 'Mona',
+          ),
+        ]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            syncGatewayProvider.overrideWithValue(gateway),
+          ],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byTooltip('Sync now'));
+      await settle(tester);
+
+      // The disagreement is a dead end without an action; this is the action.
+      await tester.tap(find.text("Use the backend's amount"));
+      await settle(tester);
+
+      final entry =
+          (await ledger.watchEntries(account.valueOrNull!.id).first).single;
+      expect(entry.amount.minorAmount, 99000);
+      expect(entry.status, SyncStatus.synced);
+      expect(find.text('Failed'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

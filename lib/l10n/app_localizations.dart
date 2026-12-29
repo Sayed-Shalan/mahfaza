@@ -326,6 +326,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 entry is not counted in this balance: the backend did not accept it.} other{{count} entries are not counted in this balance: the backend did not accept them.}}'**
   String uncountedEntries(int count);
 
+  /// No description provided for @acceptBackendAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the backend\'s amount'**
+  String get acceptBackendAmount;
+
+  /// No description provided for @backendAmountAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'The entry now matches the backend'**
+  String get backendAmountAccepted;
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

@@ -343,6 +343,77 @@ void main() {
     expect(await db.select(db.outboxOperations).get(), isEmpty);
   });
 
+  group('acceptRemoteAmount', () {
+    Future<String> divergedEntry(String accountId) async {
+      final local = (await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.transferOut,
+        amountMinor: 15000,
+        counterparty: 'Mona',
+      )).valueOrNull!;
+      await ledger.upsertRemote([
+        LedgerEntry(
+          id: 'remote-diverged',
+          accountId: accountId,
+          kind: LedgerKind.transferOut,
+          amount: Money(99000, local.amount.currency),
+          status: SyncStatus.synced,
+          idempotencyKey: local.idempotencyKey,
+          createdAt: local.createdAt,
+          updatedAt: local.createdAt,
+          counterparty: 'Mona',
+        ),
+      ]);
+      return local.idempotencyKey;
+    }
+
+    Future<String?> metadataValue(String key) async {
+      final row = await (db.select(
+        db.syncMetadata,
+      )..where((row) => row.key.equals(key))).getSingleOrNull();
+      return row?.value;
+    }
+
+    test('takes the backend amount and settles the entry', () async {
+      final accountId = await createAccount();
+      final key = await divergedEntry(accountId);
+
+      final result = await ledger.acceptRemoteAmount(key);
+
+      expect(result.isOk, isTrue);
+      final entry = (await ledger.watchEntries(accountId).first).single;
+      expect(entry.amount.minorAmount, 99000);
+      expect(entry.status, SyncStatus.synced);
+      expect(entry.failureReason, isNull);
+      expect(await db.select(db.outboxOperations).get(), isEmpty);
+      // What it replaced stays readable: a money value that changed has to be
+      // traceable afterwards.
+      final stored = await metadataValue(
+        DriftLedgerRepository.acceptedKey(key),
+      );
+      expect(stored, isNotNull);
+      expect(stored, contains('"replacedMinor":15000'));
+      expect(stored, contains('"acceptedMinor":99000'));
+    });
+
+    test('a rejected entry cannot be accepted', () async {
+      final accountId = await createAccount();
+      final local = (await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.topUp,
+        amountMinor: 5000,
+      )).valueOrNull!;
+      await ledger.markFailed(local.idempotencyKey, 'insufficient funds');
+
+      final result = await ledger.acceptRemoteAmount(local.idempotencyKey);
+
+      expect(result.failureOrNull, isA<ValidationFailure>());
+      final entry = (await ledger.watchEntries(accountId).first).single;
+      expect(entry.status, SyncStatus.failed);
+      expect(entry.amount.minorAmount, 5000);
+    });
+  });
+
   group('retryFailed', () {
     test('a failed entry goes back to pending and is queued again', () async {
       final id = await createAccount();

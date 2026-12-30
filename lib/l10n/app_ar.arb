@@ -56,6 +56,10 @@
   },
   "acceptBackendAmount": "استخدم المبلغ المسجل في الخادم",
   "backendAmountAccepted": "أصبح المدخل مطابقًا للخادم",
+  "activityFilterAll": "الكل",
+  "activityFilterPending": "بانتظار الإرسال",
+  "activityFilterNeedsAttention": "تحتاج مراجعة",
+  "activityFilterEmpty": "لا توجد مدخلات مطابقة لهذا التصفية",
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

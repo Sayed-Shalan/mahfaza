@@ -98,16 +98,83 @@ class _WalletHome extends ConsumerWidget {
           const SizedBox(height: 24),
           Text(l10n.activity, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          if (entries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: Text(l10n.noTransactionsYet)),
-            )
-          else
-            for (final LedgerEntry entry in entries)
-              LedgerEntryTile(entry: entry),
+          _ActivitySection(entries: entries),
         ],
       ),
+    );
+  }
+}
+
+/// Which entries the activity list is showing.
+enum _ActivityFilter { all, pending, needsAttention }
+
+/// The activity list with a filter over it.
+///
+/// Once a wallet has a few dozen entries, the one that needs the owner is the
+/// hardest to find: it is a single failed row in a list that scrolls. The
+/// filter is the shortest path to it, and "needs attention" is the state that
+/// actually asks for something.
+class _ActivitySection extends StatefulWidget {
+  const _ActivitySection({required this.entries});
+
+  final List<LedgerEntry> entries;
+
+  @override
+  State<_ActivitySection> createState() => _ActivitySectionState();
+}
+
+class _ActivitySectionState extends State<_ActivitySection> {
+  _ActivityFilter _filter = _ActivityFilter.all;
+
+  List<LedgerEntry> get _visible => switch (_filter) {
+    _ActivityFilter.all => widget.entries,
+    _ActivityFilter.pending =>
+      widget.entries
+          .where((entry) => entry.status == SyncStatus.pending)
+          .toList(),
+    _ActivityFilter.needsAttention =>
+      widget.entries
+          .where((entry) => entry.status == SyncStatus.failed)
+          .toList(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final entries = _visible;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.entries.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final filter in _ActivityFilter.values)
+                FilterChip(
+                  label: Text(switch (filter) {
+                    _ActivityFilter.all => l10n.activityFilterAll,
+                    _ActivityFilter.pending => l10n.activityFilterPending,
+                    _ActivityFilter.needsAttention =>
+                      l10n.activityFilterNeedsAttention,
+                  }),
+                  selected: _filter == filter,
+                  onSelected: (_) => setState(() => _filter = filter),
+                ),
+            ],
+          ),
+        if (widget.entries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Center(child: Text(l10n.noTransactionsYet)),
+          )
+        else if (entries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text(l10n.activityFilterEmpty)),
+          )
+        else
+          for (final entry in entries) LedgerEntryTile(entry: entry),
+      ],
     );
   }
 }

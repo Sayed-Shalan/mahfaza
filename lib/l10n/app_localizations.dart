@@ -338,6 +338,30 @@ abstract class AppLocalizations {
   /// **'The entry now matches the backend'**
   String get backendAmountAccepted;
 
+  /// No description provided for @activityFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get activityFilterAll;
+
+  /// No description provided for @activityFilterPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get activityFilterPending;
+
+  /// No description provided for @activityFilterNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get activityFilterNeedsAttention;
+
+  /// No description provided for @activityFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries match this filter'**
+  String get activityFilterEmpty;
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

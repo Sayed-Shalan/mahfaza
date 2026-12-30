@@ -162,6 +162,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backendAmountAccepted => 'The entry now matches the backend';
 
   @override
+  String get activityFilterAll => 'All';
+
+  @override
+  String get activityFilterPending => 'Waiting to send';
+
+  @override
+  String get activityFilterNeedsAttention => 'Needs attention';
+
+  @override
+  String get activityFilterEmpty => 'No entries match this filter';
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

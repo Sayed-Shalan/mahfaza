@@ -94,6 +94,10 @@
   },
   "acceptBackendAmount": "Use the backend's amount",
   "backendAmountAccepted": "The entry now matches the backend",
+  "activityFilterAll": "All",
+  "activityFilterPending": "Waiting to send",
+  "activityFilterNeedsAttention": "Needs attention",
+  "activityFilterEmpty": "No entries match this filter",
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

@@ -470,6 +470,61 @@ void main() {
     });
   });
 
+  testWidgets('the activity filter narrows the list to what needs attention', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final accountId = account.valueOrNull!.id;
+      final topUp = await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.topUp,
+        amountMinor: 10000,
+      );
+      await ledger.markSynced(topUp.valueOrNull!.idempotencyKey);
+      final rejected = await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.transferOut,
+        amountMinor: 2500,
+        counterparty: 'Mona',
+      );
+      await ledger.markFailed(
+        rejected.valueOrNull!.idempotencyKey,
+        'insufficient funds',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      // Both entries are visible under All.
+      expect(find.text('Mona'), findsOneWidget);
+      expect(find.text('Failed'), findsWidgets);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Needs attention'));
+      await settle(tester);
+
+      // Only the entry that needs the owner survives the filter.
+      expect(find.text('Mona'), findsOneWidget);
+      expect(find.text('insufficient funds'), findsOneWidget);
+      expect(find.text('+EGP 100.00'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

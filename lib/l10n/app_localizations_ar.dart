@@ -162,6 +162,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backendAmountAccepted => 'أصبح المدخل مطابقًا للخادم';
 
   @override
+  String get activityFilterAll => 'الكل';
+
+  @override
+  String get activityFilterPending => 'بانتظار الإرسال';
+
+  @override
+  String get activityFilterNeedsAttention => 'تحتاج مراجعة';
+
+  @override
+  String get activityFilterEmpty => 'لا توجد مدخلات مطابقة لهذا التصفية';
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

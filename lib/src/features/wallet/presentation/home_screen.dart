@@ -64,42 +64,58 @@ class _WalletHome extends ConsumerWidget {
           _SyncAction(account: account),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const _ProfileConflictNotice(),
-          _BalanceCard(balance: balance, ownerName: account.ownerName),
-          const _UncountedNotice(),
-          const _SyncFreshness(),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => showTopUpSheet(context),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.topUp),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const SendScreen(),
-                    ),
+      // The same pass the sync button runs, reached the way a phone user
+      // already tries first: pull the list down. It always scrolls, so the
+      // gesture works even when the wallet holds two entries.
+      body: RefreshIndicator(
+        onRefresh: () async {
+          final run = await ref
+              .read(syncControllerProvider.notifier)
+              .run(account.id);
+          final failure = run?.failure;
+          if (failure == null || !context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.profileSyncFailed(failure.message))),
+          );
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            const _ProfileConflictNotice(),
+            _BalanceCard(balance: balance, ownerName: account.ownerName),
+            const _UncountedNotice(),
+            const _SyncFreshness(),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => showTopUpSheet(context),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.topUp),
                   ),
-                  icon: const Icon(Icons.send),
-                  label: Text(l10n.send),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Text(l10n.activity, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          _ActivitySection(entries: entries),
-        ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const SendScreen(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.send),
+                    label: Text(l10n.send),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Text(l10n.activity, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _ActivitySection(entries: entries),
+          ],
+        ),
       ),
     );
   }

@@ -525,6 +525,44 @@ void main() {
     });
   });
 
+  testWidgets('pulling the list down runs a sync', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.topUp,
+        amountMinor: 5000,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Pending'), findsOneWidget);
+
+      // The gesture a phone user tries before looking for a button.
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1200);
+      await settle(tester);
+
+      final entries = await ledger.watchEntries(account.valueOrNull!.id).first;
+      expect(entries.single.status, SyncStatus.synced);
+      expect(find.text('Pending'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

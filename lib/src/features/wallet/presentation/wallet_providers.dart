@@ -4,6 +4,7 @@ import '../../../core/domain/currency.dart';
 import '../../../core/domain/money.dart';
 import '../data/providers.dart';
 import '../domain/ledger_entry.dart';
+import '../domain/month_flow.dart';
 import '../domain/wallet_account.dart';
 
 /// The device's primary wallet account, or null before onboarding.
@@ -28,4 +29,22 @@ final ledgerEntriesProvider = StreamProvider<List<LedgerEntry>>((ref) {
     return Stream.value(const <LedgerEntry>[]);
   }
   return ref.watch(ledgerRepositoryProvider).watchEntries(account.id);
+});
+
+/// What moved in and out of the wallet this month, for the home screen.
+final monthFlowProvider = StreamProvider<MonthFlow>((ref) {
+  final account = ref.watch(primaryAccountProvider).valueOrNull;
+  final now = DateTime.now();
+  if (account == null) {
+    return Stream.value(
+      MonthFlow(
+        month: DateTime(now.year, now.month),
+        moneyIn: Money.zero(Currency.egp),
+        moneyOut: Money.zero(Currency.egp),
+      ),
+    );
+  }
+  return ref
+      .watch(ledgerRepositoryProvider)
+      .watchMonthFlow(account.id, DateTime(now.year, now.month));
 });

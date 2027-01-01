@@ -362,6 +362,12 @@ abstract class AppLocalizations {
   /// **'No entries match this filter'**
   String get activityFilterEmpty;
 
+  /// No description provided for @monthFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'This month: {moneyIn} in, {moneyOut} out'**
+  String monthFlow(String moneyIn, String moneyOut);
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

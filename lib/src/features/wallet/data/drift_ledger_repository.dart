@@ -10,6 +10,7 @@ import '../../../core/domain/money.dart';
 import '../../sync/domain/ledger_failure.dart';
 import '../domain/ledger_entry.dart';
 import '../domain/ledger_repository.dart';
+import '../domain/month_flow.dart';
 import 'app_database.dart';
 import 'mappers.dart';
 
@@ -97,6 +98,41 @@ class DriftLedgerRepository implements LedgerRepository {
     return query.watch().map(
       (rows) => rows.map((row) => row.toDomain()).toList(),
     );
+  }
+
+  @override
+  Stream<MonthFlow> watchMonthFlow(String accountId, DateTime month) {
+    // The month is a local-calendar idea and the entries are stored in UTC, so
+    // the boundaries are built locally and converted, not the other way round.
+    final start = DateTime(month.year, month.month).toUtc();
+    final end = DateTime(month.year, month.month + 1).toUtc();
+    final query = _db.select(_db.ledgerEntries)
+      ..where(
+        (row) =>
+            row.accountId.equals(accountId) &
+            row.createdAt.isBiggerOrEqualValue(start) &
+            row.createdAt.isSmallerThanValue(end),
+      );
+    return query.watch().map((rows) {
+      final currency = rows.isEmpty
+          ? Currency.egp
+          : Currency.fromCode(rows.first.currencyCode);
+      var moneyIn = 0;
+      var moneyOut = 0;
+      for (final row in rows) {
+        if (row.status == SyncStatus.failed.name) continue;
+        if (row.kind == LedgerKind.transferOut.name) {
+          moneyOut += row.amountMinor;
+        } else {
+          moneyIn += row.amountMinor;
+        }
+      }
+      return MonthFlow(
+        month: DateTime(month.year, month.month),
+        moneyIn: Money(moneyIn, currency),
+        moneyOut: Money(moneyOut, currency),
+      );
+    });
   }
 
   @override

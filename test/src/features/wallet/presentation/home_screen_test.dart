@@ -563,6 +563,49 @@ void main() {
     });
   });
 
+  testWidgets('shows what moved in and out this month', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final accountId = account.valueOrNull!.id;
+      await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.topUp,
+        amountMinor: 20000,
+      );
+      await ledger.record(
+        accountId: accountId,
+        kind: LedgerKind.transferOut,
+        amountMinor: 5000,
+        counterparty: 'Mona',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      // The balance says how much is there; this says whether the month was
+      // calm.
+      expect(
+        find.text('This month: EGP 200.00 in, EGP 50.00 out'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

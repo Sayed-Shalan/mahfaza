@@ -60,6 +60,10 @@
   "activityFilterPending": "بانتظار الإرسال",
   "activityFilterNeedsAttention": "تحتاج مراجعة",
   "activityFilterEmpty": "لا توجد مدخلات مطابقة لهذا التصفية",
+  "monthFlow": "هذا الشهر: {moneyIn} وارد، {moneyOut} صادر",
+  "@monthFlow": {
+    "placeholders": {"moneyIn": {"type": "String"}, "moneyOut": {"type": "String"}}
+  },
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 

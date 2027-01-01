@@ -174,6 +174,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activityFilterEmpty => 'No entries match this filter';
 
   @override
+  String monthFlow(String moneyIn, String moneyOut) {
+    return 'This month: $moneyIn in, $moneyOut out';
+  }
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

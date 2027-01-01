@@ -98,6 +98,10 @@
   "activityFilterPending": "Waiting to send",
   "activityFilterNeedsAttention": "Needs attention",
   "activityFilterEmpty": "No entries match this filter",
+  "monthFlow": "This month: {moneyIn} in, {moneyOut} out",
+  "@monthFlow": {
+    "placeholders": {"moneyIn": {"type": "String"}, "moneyOut": {"type": "String"}}
+  },
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

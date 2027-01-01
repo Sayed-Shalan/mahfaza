@@ -414,6 +414,55 @@ void main() {
     });
   });
 
+  group('watchMonthFlow', () {
+    test(
+      'separates money in from money out and skips failed entries',
+      () async {
+        final accountId = await createAccount();
+        await ledger.record(
+          accountId: accountId,
+          kind: LedgerKind.topUp,
+          amountMinor: 20000,
+        );
+        await ledger.record(
+          accountId: accountId,
+          kind: LedgerKind.transferOut,
+          amountMinor: 5000,
+        );
+        final rejected = await ledger.record(
+          accountId: accountId,
+          kind: LedgerKind.transferOut,
+          amountMinor: 9000,
+        );
+        await ledger.markFailed(
+          rejected.valueOrNull!.idempotencyKey,
+          'insufficient funds',
+        );
+
+        final now = DateTime.now();
+        final flow = await ledger
+            .watchMonthFlow(accountId, DateTime(now.year, now.month))
+            .first;
+
+        expect(flow.moneyIn.minorAmount, 20000);
+        // The rejected transfer never happened, so it is in neither total.
+        expect(flow.moneyOut.minorAmount, 5000);
+        expect(flow.isEmpty, isFalse);
+      },
+    );
+
+    test('a month with no entries is empty', () async {
+      final accountId = await createAccount();
+
+      final flow = await ledger
+          .watchMonthFlow(accountId, DateTime(2026, 11))
+          .first;
+
+      expect(flow.isEmpty, isTrue);
+      expect(flow.month, DateTime(2026, 11));
+    });
+  });
+
   group('retryFailed', () {
     test('a failed entry goes back to pending and is queued again', () async {
       final id = await createAccount();

@@ -84,6 +84,7 @@ class _WalletHome extends ConsumerWidget {
           children: [
             const _ProfileConflictNotice(),
             _BalanceCard(balance: balance, ownerName: account.ownerName),
+            const _MonthFlowLine(),
             const _UncountedNotice(),
             const _SyncFreshness(),
             const SizedBox(height: 16),
@@ -250,6 +251,36 @@ class _ProfileConflictNotice extends ConsumerWidget {
               child: Text(l10n.dismiss),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What moved this month, under the balance it belongs to.
+///
+/// A balance on its own says how much is there, not whether the month was
+/// calm: EGP 500 left after a quiet month and EGP 500 left after spending
+/// everything that came in are different situations.
+class _MonthFlowLine extends ConsumerWidget {
+  const _MonthFlowLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final flow = ref.watch(monthFlowProvider).valueOrNull;
+    if (flow == null || flow.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        l10n.monthFlow(
+          formatMoney(flow.moneyIn, locale: locale),
+          formatMoney(flow.moneyOut, locale: locale),
+        ),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.outline,
         ),
       ),
     );

@@ -174,6 +174,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activityFilterEmpty => 'لا توجد مدخلات مطابقة لهذا التصفية';
 
   @override
+  String monthFlow(String moneyIn, String moneyOut) {
+    return 'هذا الشهر: $moneyIn وارد، $moneyOut صادر';
+  }
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

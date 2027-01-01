@@ -1,5 +1,6 @@
 import '../../../core/domain/result.dart';
 import 'ledger_entry.dart';
+import 'month_flow.dart';
 
 /// What one pull did to the local ledger.
 final class RemoteUpsert {
@@ -55,6 +56,12 @@ abstract interface class LedgerRepository {
   /// idempotent replay and cannot repair a disagreement the backend already
   /// stored.
   Future<Result<RemoteUpsert>> upsertRemote(List<LedgerEntry> entries);
+
+  /// What moved in and out during [month], counting only entries that stand.
+  ///
+  /// The same rule as the balance (ADR 0010): a failed entry is money that did
+  /// not move, so it is in neither total.
+  Stream<MonthFlow> watchMonthFlow(String accountId, DateTime month);
 
   /// Puts a failed entry back in the queue for another attempt.
   ///

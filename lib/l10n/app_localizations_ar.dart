@@ -179,6 +179,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String entryCreatedAt(String time) {
+    return 'أُنشئ في $time';
+  }
+
+  @override
+  String entryUpdatedAt(String time) {
+    return 'آخر تغيير $time';
+  }
+
+  @override
+  String entryReplacedAmount(String amount) {
+    return 'استبدل $amount';
+  }
+
+  @override
   String get everythingSynced => 'كل شيء متزامن';
 
   @override

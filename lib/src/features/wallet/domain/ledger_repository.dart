@@ -71,6 +71,10 @@ abstract interface class LedgerRepository {
   /// a failed entry can be retried; anything else is already on its way.
   Future<Result<void>> retryFailed(String idempotencyKey);
 
+  /// Where the amount an accepted entry replaced is kept.
+  static String acceptedKey(String idempotencyKey) =>
+      'acceptedDivergence:$idempotencyKey';
+
   /// Accepts the backend's amount for an entry it stored differently.
   ///
   /// ADR 0009 leaves the decision to the owner: this device wrote one amount,

@@ -368,6 +368,24 @@ abstract class AppLocalizations {
   /// **'This month: {moneyIn} in, {moneyOut} out'**
   String monthFlow(String moneyIn, String moneyOut);
 
+  /// No description provided for @entryCreatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {time}'**
+  String entryCreatedAt(String time);
+
+  /// No description provided for @entryUpdatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed {time}'**
+  String entryUpdatedAt(String time);
+
+  /// No description provided for @entryReplacedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'It replaced {amount}'**
+  String entryReplacedAmount(String amount);
+
   /// No description provided for @everythingSynced.
   ///
   /// In en, this message translates to:

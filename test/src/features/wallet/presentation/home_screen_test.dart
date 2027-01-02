@@ -606,6 +606,104 @@ void main() {
     });
   });
 
+  testWidgets('tapping an entry opens its full record', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final recorded = (await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 1500,
+        counterparty: 'Mona',
+        note: 'Dinner',
+      )).valueOrNull!;
+      await ledger.markFailed(recorded.idempotencyKey, 'insufficient funds');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+
+      await tester.tap(find.textContaining('Dinner'));
+      await settle(tester);
+
+      // The sheet carries what the row cannot: when it was created, when it
+      // last changed, and the reason in full.
+      expect(find.textContaining('Created '), findsOneWidget);
+      expect(find.textContaining('Last changed '), findsOneWidget);
+      expect(find.text('insufficient funds'), findsWidgets);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
+  testWidgets('an accepted amount shows what it replaced', (tester) async {
+    await tester.runAsync(() async {
+      final db = AppDatabase.forTesting();
+      final wallets = DriftWalletRepository(db);
+      final ledger = DriftLedgerRepository(db);
+      final account = await wallets.createAccount(
+        ownerName: 'Sayed',
+        currencyCode: 'EGP',
+      );
+      final recorded = (await ledger.record(
+        accountId: account.valueOrNull!.id,
+        kind: LedgerKind.transferOut,
+        amountMinor: 15000,
+        counterparty: 'Mona',
+      )).valueOrNull!;
+      final gateway = FakeSyncGateway(rejectKeys: {recorded.idempotencyKey})
+        ..seedRemote([
+          LedgerEntry(
+            id: 'remote-diverged',
+            accountId: recorded.accountId,
+            kind: LedgerKind.transferOut,
+            amount: Money(99000, Currency.egp),
+            status: SyncStatus.synced,
+            idempotencyKey: recorded.idempotencyKey,
+            createdAt: recorded.createdAt,
+            updatedAt: recorded.createdAt,
+            counterparty: 'Mona',
+          ),
+        ]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            syncGatewayProvider.overrideWithValue(gateway),
+          ],
+          child: localizedTestApp(const HomeScreen()),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byTooltip('Sync now'));
+      await settle(tester);
+      await tester.tap(find.text("Use the backend's amount"));
+      await settle(tester);
+
+      await tester.tap(find.textContaining('Mona'));
+      await settle(tester);
+
+      // The replaced amount is stored, so the sheet can say what changed.
+      expect(find.text('It replaced EGP 150.00'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+      await db.close();
+    });
+  });
+
   testWidgets('edits the account holder and shows the new name', (
     tester,
   ) async {

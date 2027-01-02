@@ -9,6 +9,7 @@ import 'package:mahfaza/src/features/wallet/data/drift_wallet_repository.dart';
 import 'package:mahfaza/src/features/sync/data/drift_outbox_queue.dart';
 import 'package:mahfaza/src/features/sync/domain/ledger_failure.dart';
 import 'package:mahfaza/src/features/wallet/domain/ledger_entry.dart';
+import 'package:mahfaza/src/features/wallet/domain/ledger_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -388,9 +389,7 @@ void main() {
       expect(await db.select(db.outboxOperations).get(), isEmpty);
       // What it replaced stays readable: a money value that changed has to be
       // traceable afterwards.
-      final stored = await metadataValue(
-        DriftLedgerRepository.acceptedKey(key),
-      );
+      final stored = await metadataValue(LedgerRepository.acceptedKey(key));
       expect(stored, isNotNull);
       expect(stored, contains('"replacedMinor":15000'));
       expect(stored, contains('"acceptedMinor":99000'));

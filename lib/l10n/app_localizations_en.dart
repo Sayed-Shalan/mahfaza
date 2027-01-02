@@ -179,6 +179,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String entryCreatedAt(String time) {
+    return 'Created $time';
+  }
+
+  @override
+  String entryUpdatedAt(String time) {
+    return 'Last changed $time';
+  }
+
+  @override
+  String entryReplacedAmount(String amount) {
+    return 'It replaced $amount';
+  }
+
+  @override
   String get everythingSynced => 'Everything is synced';
 
   @override

@@ -1,11 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../sync/data/providers.dart';
 import '../data/providers.dart';
+import '../../../core/domain/currency.dart';
+import '../../../core/domain/money.dart';
 import '../../../core/format/app_date_format.dart';
 import '../../sync/domain/ledger_failure.dart';
 import '../domain/ledger_entry.dart';
+import '../domain/ledger_repository.dart';
 import 'money_format.dart';
 
 /// One row in the activity list: what happened, with whom, when, how much,
@@ -56,84 +62,91 @@ class LedgerEntryTile extends ConsumerWidget {
       if (entry.counterparty != null) entry.counterparty!,
       if (entry.note != null) entry.note!,
     ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(child: Icon(_iconFor(entry.kind))),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => _EntryDetailSheet(entry: entry),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(child: Icon(_iconFor(entry.kind))),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _titleFor(l10n, entry.kind),
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      if (meta.isNotEmpty)
+                        Text(meta, style: theme.textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      _titleFor(l10n, entry.kind),
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    if (meta.isNotEmpty)
-                      Text(meta, style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatSignedAmount(entry.signedAmount, locale: locale),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: outgoing
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (entry.status != SyncStatus.synced)
-                    _StatusChip(status: entry.status),
-                  // A disagreement is not a failed request: there is nothing
-                  // to send again, so no retry is offered for it.
-                  if (entry.status == SyncStatus.failed &&
-                      entry.failure is! StoredDifferently)
-                    _RetryButton(idempotencyKey: entry.idempotencyKey),
-                  // A disagreement has one way out: take the amount the
-                  // backend actually stored, which is what it will hold
-                  // anyway.
-                  if (entry.status == SyncStatus.failed &&
-                      entry.failure is StoredDifferently)
-                    _AcceptAmountButton(idempotencyKey: entry.idempotencyKey),
-                  if (entry.status == SyncStatus.failed &&
-                      entry.failure != null)
-                    SizedBox(
-                      width: 160,
-                      child: Text(
-                        _failureText(l10n, locale, entry.failure!),
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
+                      formatSignedAmount(entry.signedAmount, locale: locale),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: outgoing
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ],
+                    if (entry.status != SyncStatus.synced)
+                      _StatusChip(status: entry.status),
+                    // A disagreement is not a failed request: there is nothing
+                    // to send again, so no retry is offered for it.
+                    if (entry.status == SyncStatus.failed &&
+                        entry.failure is! StoredDifferently)
+                      _RetryButton(idempotencyKey: entry.idempotencyKey),
+                    // A disagreement has one way out: take the amount the
+                    // backend actually stored, which is what it will hold
+                    // anyway.
+                    if (entry.status == SyncStatus.failed &&
+                        entry.failure is StoredDifferently)
+                      _AcceptAmountButton(idempotencyKey: entry.idempotencyKey),
+                    if (entry.status == SyncStatus.failed &&
+                        entry.failure != null)
+                      SizedBox(
+                        width: 160,
+                        child: Text(
+                          _failureText(l10n, locale, entry.failure!),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: _textInset,
+                top: 4,
               ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: _textInset,
-              top: 4,
+              child: Text(
+                formatLedgerDate(entry.createdAt, locale),
+                style: theme.textTheme.bodySmall,
+                maxLines: 1,
+                softWrap: false,
+              ),
             ),
-            child: Text(
-              formatLedgerDate(entry.createdAt, locale),
-              style: theme.textTheme.bodySmall,
-              maxLines: 1,
-              softWrap: false,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -240,6 +253,131 @@ class _StatusChip extends StatelessWidget {
     return Text(
       label,
       style: theme.textTheme.labelSmall?.copyWith(color: color),
+    );
+  }
+}
+
+/// Everything the app knows about one entry, in one place.
+///
+/// The list shows what a citizen needs at a glance: what happened, with whom,
+/// how much and where it stands. The dates, the exact reason and what an
+/// accepted amount replaced are all stored already; this is where they can be
+/// read without a debugger.
+class _EntryDetailSheet extends ConsumerWidget {
+  const _EntryDetailSheet({required this.entry});
+
+  final LedgerEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final failure = entry.failure;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${_titleFor(l10n, entry.kind)} · '
+              '${formatSignedAmount(entry.signedAmount, locale: locale)}',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            if (entry.counterparty != null) Text(entry.counterparty!),
+            if (entry.note != null) Text(entry.note!),
+            if (failure != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _failureText(l10n, locale, failure),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+            _ReplacedAmount(idempotencyKey: entry.idempotencyKey),
+            const SizedBox(height: 12),
+            Text(
+              l10n.entryCreatedAt(formatLedgerDate(entry.createdAt, locale)),
+              style: theme.textTheme.bodySmall,
+            ),
+            Text(
+              l10n.entryUpdatedAt(formatLedgerDate(entry.updatedAt, locale)),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _titleFor(AppLocalizations l10n, LedgerKind kind) =>
+      switch (kind) {
+        LedgerKind.topUp => l10n.kindTopUp,
+        LedgerKind.transferOut => l10n.kindSent,
+        LedgerKind.transferIn => l10n.kindReceived,
+        LedgerKind.adjustment => l10n.kindAdjustment,
+      };
+
+  static String _failureText(
+    AppLocalizations l10n,
+    String locale,
+    LedgerFailure failure,
+  ) {
+    return switch (failure) {
+      BackendRejection(:final message) => message,
+      StoredDifferently(:final localAmount, :final remoteAmount) =>
+        l10n.entryStoredDifferently(
+          formatMoney(remoteAmount, locale: locale),
+          formatMoney(localAmount, locale: locale),
+        ),
+    };
+  }
+}
+
+/// The amount an accepted entry replaced, read from the sync metadata.
+///
+/// Only the acceptance path writes that record, so an entry that never went
+/// through one shows nothing.
+class _ReplacedAmount extends ConsumerWidget {
+  const _ReplacedAmount({required this.idempotencyKey});
+
+  final String idempotencyKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return FutureBuilder<String?>(
+      future: ref
+          .read(syncMetadataStoreProvider)
+          .read(LedgerRepository.acceptedKey(idempotencyKey)),
+      builder: (context, snapshot) {
+        final raw = snapshot.data;
+        if (raw == null) return const SizedBox.shrink();
+        final Money replaced;
+        try {
+          final decoded = jsonDecode(raw) as Map<String, Object?>;
+          replaced = Money(
+            decoded['replacedMinor'] as int,
+            Currency.fromCode(decoded['replacedCurrency'] as String),
+          );
+        } on Object {
+          // A record we cannot read is not worth an error on a detail sheet.
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.entryReplacedAmount(formatMoney(replaced, locale: locale)),
+            style: theme.textTheme.bodySmall,
+          ),
+        );
+      },
     );
   }
 }

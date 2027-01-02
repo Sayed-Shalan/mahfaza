@@ -102,6 +102,12 @@
   "@monthFlow": {
     "placeholders": {"moneyIn": {"type": "String"}, "moneyOut": {"type": "String"}}
   },
+  "entryCreatedAt": "Created {time}",
+  "@entryCreatedAt": {"placeholders": {"time": {"type": "String"}}},
+  "entryUpdatedAt": "Last changed {time}",
+  "@entryUpdatedAt": {"placeholders": {"time": {"type": "String"}}},
+  "entryReplacedAmount": "It replaced {amount}",
+  "@entryReplacedAmount": {"placeholders": {"amount": {"type": "String"}}},
   "everythingSynced": "Everything is synced",
   "syncSummary": "Synced {synced}, retrying {retried}, failed {failed}",
   "@syncSummary": {

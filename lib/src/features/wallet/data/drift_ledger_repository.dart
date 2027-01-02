@@ -282,10 +282,6 @@ class DriftLedgerRepository implements LedgerRepository {
     return differences.isEmpty ? null : differences.join(', ');
   }
 
-  /// Where the replaced amount of an accepted entry is kept.
-  static String acceptedKey(String idempotencyKey) =>
-      'acceptedDivergence:$idempotencyKey';
-
   @override
   Future<Result<void>> acceptRemoteAmount(String idempotencyKey) async {
     try {
@@ -327,7 +323,7 @@ class DriftLedgerRepository implements LedgerRepository {
             .into(_db.syncMetadata)
             .insertOnConflictUpdate(
               SyncMetadataCompanion(
-                key: Value(acceptedKey(idempotencyKey)),
+                key: Value(LedgerRepository.acceptedKey(idempotencyKey)),
                 value: Value(
                   jsonEncode({
                     'replacedMinor': entry.amountMinor,

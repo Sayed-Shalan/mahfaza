@@ -64,6 +64,12 @@
   "@monthFlow": {
     "placeholders": {"moneyIn": {"type": "String"}, "moneyOut": {"type": "String"}}
   },
+  "entryCreatedAt": "أُنشئ في {time}",
+  "@entryCreatedAt": {"placeholders": {"time": {"type": "String"}}},
+  "entryUpdatedAt": "آخر تغيير {time}",
+  "@entryUpdatedAt": {"placeholders": {"time": {"type": "String"}}},
+  "entryReplacedAmount": "استبدل {amount}",
+  "@entryReplacedAmount": {"placeholders": {"amount": {"type": "String"}}},
   "everythingSynced": "كل شيء متزامن",
   "syncSummary": "تمت مزامنة {synced}، إعادة محاولة {retried}، فشل {failed}",
 
